@@ -78,18 +78,24 @@ enum Commands {
 }
 
 enum ApplicationKind: String, CaseIterable, Identifiable, Codable {
-    case chatgpt, antigravity, antigravityIDE
+    case chatgpt, antigravity, antigravityIDE, kiroCrew
     var id: String { rawValue }
     var name: String {
-        switch self { case .chatgpt: "ChatGPT"; case .antigravity: "Antigravity App"; case .antigravityIDE: "Antigravity IDE" }
+        switch self { case .chatgpt: "ChatGPT"; case .antigravity: "Antigravity App"; case .antigravityIDE: "Antigravity IDE"; case .kiroCrew: "Kiro Crew" }
     }
     var bundleName: String {
-        switch self { case .chatgpt: "ChatGPT"; case .antigravity: "Antigravity"; case .antigravityIDE: "Antigravity IDE" }
+        switch self { case .chatgpt: "ChatGPT"; case .antigravity: "Antigravity"; case .antigravityIDE: "Antigravity IDE"; case .kiroCrew: "KiroCrew" }
     }
     var defaultPath: String { "/Applications/\(bundleName).app" }
-    var probeURL: String { self == .chatgpt ? "https://chatgpt.com/" : "https://antigravity.google/" }
+    var probeURL: String {
+        switch self {
+        case .chatgpt: "https://chatgpt.com/"
+        case .antigravity, .antigravityIDE: "https://antigravity.google/"
+        case .kiroCrew: "https://kiro.dev/crew/"
+        }
+    }
     var symbol: String {
-        switch self { case .chatgpt: "bubble.left.and.bubble.right"; case .antigravity: "sparkles"; case .antigravityIDE: "chevron.left.forwardslash.chevron.right" }
+        switch self { case .chatgpt: "bubble.left.and.bubble.right"; case .antigravity: "sparkles"; case .antigravityIDE: "chevron.left.forwardslash.chevron.right"; case .kiroCrew: "person.3" }
     }
     func accepts(identifier: String) -> Bool {
         switch self {
@@ -100,6 +106,11 @@ enum ApplicationKind: String, CaseIterable, Identifiable, Codable {
             return ["com.openai.chat", "com.openai.codex"].contains(identifier)
         case .antigravity: return identifier == "com.google.antigravity"
         case .antigravityIDE: return identifier == "com.google.antigravity-ide"
+        case .kiroCrew:
+            #if TEST_FIXTURE
+            if identifier == "local.kirocrew-route-launcher.fixture" { return true }
+            #endif
+            return identifier == "com.amazon.kiro.crew"
         }
     }
     func key(_ legacy: String) -> String { self == .chatgpt ? legacy : "\(rawValue).\(legacy)" }
@@ -202,7 +213,8 @@ struct ProxyProbe {
         let connect = codes.count == 2 ? Int(codes[0]) ?? 0 : 0
         let response = codes.count == 2 ? Int(codes[1]) ?? 0 : 0
         if result.status == 0 && connect == 200 && (200...599).contains(response) {
-            return ProxyProbe(usable: true, description: L10n.text("HTTP 代理隧道和 TLS 已连通；chatgpt.com 返回 HTTP %@。", language: language, arguments: [String(response)]).replacingOccurrences(of: "chatgpt.com", with: kind == .chatgpt ? "chatgpt.com" : "antigravity.google") + (response >= 400 ? L10n.text("网站拒绝了此探测请求，不代表账号或聊天可用。", language: language) : ""), rawResult: result)
+            let host = URL(string: kind.probeURL)?.host ?? kind.probeURL
+            return ProxyProbe(usable: true, description: L10n.text("HTTP 代理隧道和 TLS 已连通；chatgpt.com 返回 HTTP %@。", language: language, arguments: [String(response)]).replacingOccurrences(of: "chatgpt.com", with: host) + (response >= 400 ? L10n.text("网站拒绝了此探测请求，不代表账号或聊天可用。", language: language) : ""), rawResult: result)
         }
         if connect == 407 { return ProxyProbe(usable: false, description: L10n.text("代理要求认证。请使用无需账号密码的本地代理端口。", language: language), rawResult: result) }
         return ProxyProbe(usable: false, description: L10n.text("代理测试未通过。请确认本地代理正在运行、端口正确且服务可用。\n", language: language) + String(result.output.prefix(900)), rawResult: result)
@@ -226,6 +238,54 @@ struct DiagnosticSnapshot {
     let connections: [TCPConnection]
     let warnings: [String]
     var backendPIDs: Set<Int32> = []
+
+    func backendConnectionCount(endpoint: ProxyEndpoint) -> Int {
+        connections.filter { backendPIDs.contains($0.pid) && endpoint.matches(remote: $0.remote) }.count
+    }
+
+    // The bundled Python and Node runtimes also run tools unrelated to gateway or model traffic.
+    // Read arguments only for candidate runtimes inside the selected desktop's process family.
+    static func kiroCrewBackendPIDs(app: URL, familyRows: [ProcessRow],
+                                    readCommands: ([Int32]) throws -> String) rethrows -> Set<Int32> {
+        let backend = app.appendingPathComponent("Contents/Resources/backend-dist")
+        let gateways = Set(["kirocrew-backend", "kirocrew-backend-arm64", "kirocrew-backend-x64"].map {
+            backend.appendingPathComponent($0 + "/bin/python3.12").path
+        })
+        var expected: [Int32: String] = [:]
+        var gatewayCandidates = Set<Int32>()
+        for row in familyRows {
+            if gateways.contains(row.executable) {
+                expected[row.pid] = row.executable + " -s -P -m kiro_crew gateway"
+                gatewayCandidates.insert(row.pid)
+            } else if let entry = kiroCrewEngineEntry(for: row.executable, backend: backend) {
+                expected[row.pid] = row.executable + " --experimental-wasm-modules " + entry
+            }
+        }
+        guard !gatewayCandidates.isEmpty else { return [] }
+        let commands = try readCommands(expected.keys.sorted())
+        var identified = Set<Int32>()
+        for line in commands.split(separator: "\n") {
+            let fields = line.split(maxSplits: 1, whereSeparator: { $0.isWhitespace })
+            guard fields.count == 2, let pid = Int32(fields[0]), let prefix = expected[pid] else { continue }
+            if fields[1] == prefix || fields[1].hasPrefix(prefix + " ") { identified.insert(pid) }
+        }
+        let ownedGateways = identified.intersection(gatewayCandidates)
+        return identified.intersection(ProcessRow.family(roots: ownedGateways, rows: familyRows))
+    }
+
+    private static func kiroCrewEngineEntry(for executable: String, backend: URL) -> String? {
+        let path = URL(fileURLWithPath: executable).pathComponents
+        let layout = Array(path.suffix(5))
+        guard layout.count == 5, layout[1] == "node", layout[2].hasPrefix("node-v"),
+              layout[2].hasSuffix("-darwin-arm64") || layout[2].hasSuffix("-darwin-x64"),
+              layout[3] == "bin", layout[4] == "node" else { return nil }
+        // Crew can use its own installed engine in <data home>/engines/kas ahead of the packaged engine.
+        let engineRoot = path.dropLast(5)
+        guard engineRoot.elementsEqual(backend.pathComponents + ["kas"]) ||
+              engineRoot.suffix(2).elementsEqual(["engines", "kas"]) else { return nil }
+        let versionRoot = NSString.path(withComponents: Array(path.dropLast(4)))
+        return versionRoot + "/bundle/node_modules/@kiro/agent/dist/server/acp-server.js"
+    }
 
     static func collect(target: TargetApplication, endpoint: ProxyEndpoint, language: AppLanguage = .current) throws -> DiagnosticSnapshot {
         let ps = try Commands.run("/bin/ps", ["-axo", "pid=,ppid=,comm="])
@@ -251,14 +311,29 @@ struct DiagnosticSnapshot {
         let sockets = try Commands.run("/usr/sbin/lsof", ["-nP", "-a", "-p", family.sorted().map(String.init).joined(separator: ","),
             "-iTCP", "-sTCP:ESTABLISHED", "-F", "pn"], timeout: 12)
         warnings.append(contentsOf: TCPConnection.warnings(sockets, language: language))
+        let familyRows = rows.filter { family.contains($0.pid) }
+        let backendPIDs: Set<Int32>
+        if target.kind == .kiroCrew {
+            backendPIDs = try kiroCrewBackendPIDs(app: target.url, familyRows: familyRows) { pids in
+                try Commands.run("/bin/ps", ["-ww", "-p", pids.map(String.init).joined(separator: ","), "-o", "pid=,args="]).output
+            }
+        } else {
+            backendPIDs = Set(familyRows.filter { $0.executable.lowercased().contains("language_server") }.map(\.pid))
+        }
         return DiagnosticSnapshot(mainPIDs: mainPIDs, configured: configured, arguments: argumentLines.joined(separator: "\n"),
                                   connections: TCPConnection.parse(sockets.output), warnings: warnings,
-                                  backendPIDs: Set(rows.filter { family.contains($0.pid) && $0.executable.lowercased().contains("language_server") }.map(\.pid)))
+                                  backendPIDs: backendPIDs)
     }
 
     func report(endpoint: ProxyEndpoint, probe: ProxyProbe, language: AppLanguage = .current, kind: ApplicationKind = .chatgpt, checkedAt: Date = Date()) -> String {
         func t(_ key: String, _ args: String...) -> String { L10n.text(key, language: language, arguments: args).replacingOccurrences(of: "ChatGPT", with: kind.name) }
         let matched = connections.filter { endpoint.matches(remote: $0.remote) }
+        var backendLines = backendPIDs.sorted().map { pid in "PID \(pid): \(matched.filter { $0.pid == pid }.count)" }
+        if kind == .kiroCrew {
+            backendLines.insert(t(backendConnectionCount(endpoint: endpoint) > 0 ? "观察到后台代理连接" : "后台代理未确认"), at: 0)
+        } else if backendLines.isEmpty {
+            backendLines.append(t("尚未观察到"))
+        }
         let formatter = DateFormatter()
         formatter.locale = language.locale
         formatter.dateStyle = .medium
@@ -273,7 +348,7 @@ struct DiagnosticSnapshot {
             "", t("ChatGPT 及其子进程的当前 TCP 连接："),
             connections.isEmpty ? t("无可见的已建立连接") : connections.map { "PID \($0.pid)  \($0.route)" }.joined(separator: "\n"),
             "", t("后台服务"),
-            backendPIDs.isEmpty ? t("尚未观察到") : backendPIDs.sorted().map { pid in "PID \(pid): \(connections.filter { $0.pid == pid && endpoint.matches(remote: $0.remote) }.count)" }.joined(separator: "\n"),
+            backendLines.joined(separator: "\n"),
             t("后台连接尚需实际请求验证；未观察到不等于未使用代理。"),
             "", warnings.joined(separator: "\n"),
             t("连接快照不证明全部流量均经过代理；域名代理地址与数字 IP 可能无法直接匹配。其他连接也可能来自本地工具或子进程。"),

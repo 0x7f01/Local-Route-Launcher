@@ -43,7 +43,58 @@ enum CoreTests {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("lrl-targets-" + UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
-        for (kind, id) in [(ApplicationKind.chatgpt, "com.openai.codex"), (.antigravity, "com.google.antigravity"), (.antigravityIDE, "com.google.antigravity-ide")] {
+        guard let crew = ApplicationKind.allCases.first(where: { $0.accepts(identifier: "com.amazon.kiro.crew") }) else {
+            fatalError("Kiro Crew production bundle ID is not recognized")
+        }
+        check(crew.name == "Kiro Crew" && crew.defaultPath == "/Applications/KiroCrew.app", "Kiro Crew default installation")
+        check(!crew.accepts(identifier: "com.amazon.kiro"), "Reject a different Kiro product")
+        check(!crew.accepts(identifier: "local.kirocrew-route-launcher.fixture"), "Fixture ID is excluded from production")
+        check(crew.probeURL == "https://kiro.dev/crew/", "Kiro Crew uses its own probe")
+        let crewProbe = ProxyProbe.interpret(CommandResult(status: 0, output: "200 403"), language: .english, kind: crew)
+        check(crewProbe.usable && crewProbe.description.contains("kiro.dev"), "Kiro Crew probe reports the destination it checked")
+        let shellSocket = TCPConnection(pid: 100, route: "127.0.0.1:55000->127.0.0.1:7890")
+        let gatewayIPC = TCPConnection(pid: 101, route: "127.0.0.1:9944->127.0.0.1:55001")
+        var snapshot = DiagnosticSnapshot(mainPIDs: [100], configured: true, arguments: "", connections: [shellSocket, gatewayIPC], warnings: [], backendPIDs: [101])
+        check(snapshot.report(endpoint: local, probe: crewProbe, language: .chinese, kind: crew).contains("后台代理未确认"), "Shell and gateway IPC sockets alone leave the backend unconfirmed")
+        snapshot = DiagnosticSnapshot(mainPIDs: [100], configured: true, arguments: "", connections: [TCPConnection(pid: 101, route: "127.0.0.1:55002->127.0.0.1:7890")], warnings: [], backendPIDs: [101])
+        check(snapshot.report(endpoint: local, probe: crewProbe, language: .chinese, kind: crew).contains("观察到后台代理连接"), "Report identifies a backend socket to the configured proxy")
+        let crewApp = URL(fileURLWithPath: "/Applications/Test Apps/KiroCrew.app")
+        let backendRoot = crewApp.path + "/Contents/Resources/backend-dist"
+        let gateway = backendRoot + "/kirocrew-backend-arm64/bin/python3.12"
+        let packagedEngine = backendRoot + "/kas/0.66.117-node22.23.4"
+        let installedEngine = folder.appendingPathComponent("Crew Data/engines/kas/0.66.117-node22.23.4").path
+        let foreignGateway = "/Applications/Other.app/Contents/Resources/backend-dist/kirocrew-backend-arm64/bin/python3.12"
+        let nodePath = "/node/node-v22.23.4-darwin-arm64/bin/node"
+        let serverPath = "/bundle/node_modules/@kiro/agent/dist/server/acp-server.js"
+        func kasCommand(_ root: String) -> String {
+            root + nodePath + " --experimental-wasm-modules " + root + serverPath + " --transport=stdio --auth=acp-callback"
+        }
+        let gatewayArgs = " -s -P -m kiro_crew gateway --no-open --port 9944"
+        let processes = ProcessRow.parse("""
+        100 1 \(crewApp.path)/Contents/MacOS/KiroCrew
+        101 100 \(gateway)
+        102 101 \(packagedEngine + nodePath)
+        103 101 \(installedEngine + nodePath)
+        104 100 \(gateway)
+        105 101 \(packagedEngine + nodePath)
+        106 100 \(installedEngine + nodePath)
+        107 100 \(foreignGateway)
+        108 100 \(crewApp.path)/Contents/Frameworks/KiroCrew Helper (Renderer).app/Contents/MacOS/KiroCrew Helper (Renderer)
+        200 1 \(gateway)
+        201 200 \(packagedEngine + nodePath)
+        """)
+        let family = ProcessRow.family(roots: [100], rows: processes)
+        let arguments: [Int32: String] = [
+            101: gateway + gatewayArgs, 102: kasCommand(packagedEngine), 103: kasCommand(installedEngine),
+            104: gateway + " -s -P -m kiro_crew mcp", 105: packagedEngine + nodePath + " unrelated.js " + packagedEngine + serverPath,
+            106: kasCommand(installedEngine), 107: foreignGateway + gatewayArgs,
+            200: gateway + gatewayArgs, 201: kasCommand(packagedEngine)
+        ]
+        let identified = DiagnosticSnapshot.kiroCrewBackendPIDs(app: crewApp, familyRows: processes.filter { family.contains($0.pid) }) { pids in
+            pids.compactMap { pid in arguments[pid].map { "\(pid) " + $0 } }.joined(separator: "\n")
+        }
+        check(identified == [101, 102, 103], "Only the selected desktop gateway and its KAS sessions qualify")
+        for (kind, id) in [(ApplicationKind.chatgpt, "com.openai.codex"), (.antigravity, "com.google.antigravity"), (.antigravityIDE, "com.google.antigravity-ide"), (crew, "com.amazon.kiro.crew")] {
             let app = folder.appendingPathComponent(kind.bundleName + ".app")
             let executable = app.appendingPathComponent("Contents/MacOS/Test")
             try FileManager.default.createDirectory(at: executable.deletingLastPathComponent(), withIntermediateDirectories: true)

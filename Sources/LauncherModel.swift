@@ -134,7 +134,8 @@ final class LauncherModel: ObservableObject {
         checkedAt = nil
         proxyStatus = text("尚未检查"); parameterStatus = text("尚未检查"); connectionStatus = text("尚未检查")
         proxyOK = false; parameterOK = false; connectionOK = false
-        backendOK = false; backendStatus = text("尚未检查")
+        backendOK = false
+        backendStatus = text(kind == .kiroCrew ? "后台代理未确认" : "尚未检查")
         details = text("配置或运行进程已变化，请重新查看代理情况。")
     }
 
@@ -235,9 +236,13 @@ final class LauncherModel: ObservableObject {
         parameterOK = snapshot.configured
         parameterStatus = snapshot.mainPIDs.isEmpty ? text("ChatGPT 未运行") : (snapshot.configured ? text("当前地址已传入") : text("未确认 / 需重启"))
         let count = snapshot.connections.filter { endpoint.matches(remote: $0.remote) }.count
-        let backendCount = snapshot.connections.filter { snapshot.backendPIDs.contains($0.pid) && endpoint.matches(remote: $0.remote) }.count
+        let backendCount = snapshot.backendConnectionCount(endpoint: endpoint)
         backendOK = backendCount > 0
-        backendStatus = backendCount > 0 ? text("观察到 %@ 条连接", String(backendCount)) : text("尚未观察到")
+        if kind == .kiroCrew {
+            backendStatus = text(backendOK ? "观察到后台代理连接" : "后台代理未确认")
+        } else {
+            backendStatus = backendOK ? text("观察到 %@ 条连接", String(backendCount)) : text("尚未观察到")
+        }
         connectionOK = count > 0
         connectionStatus = count > 0 ? text("观察到 %@ 条连接" , String(count)) : text("尚未观察到")
         details = snapshot.report(endpoint: endpoint, probe: probe, language: language, kind: kind, checkedAt: date)
@@ -260,6 +265,7 @@ final class LauncherModel: ObservableObject {
                 do {
                     let snapshot = try await snapshotTask.value
                     updateRunning()
+                    guard Set(snapshot.mainPIDs) == Set(runningPIDs) else { clearDiagnostics(); return }
                     apply(snapshot: snapshot, probe: probe, endpoint: endpoint, at: Date())
                     notify(snapshot.warnings.isEmpty ? text("检查完成。连接情况是此刻的快照，可在 ChatGPT 请求后再次检查。") : text("检查完成，部分连接信息无法读取，请查看详细报告。"))
                 } catch {

@@ -56,6 +56,8 @@ enum UpdateTests {
         let hub = "https://storage.googleapis.com/antigravity-public/antigravity-hub/2.35.2-123/darwin-arm/Antigravity.dmg"
         let ide = "https://edgedl.me.gvt1.com/edgedl/release2/j0qc3/antigravity/stable/2.8.0-456/darwin-arm/Antigravity%20IDE.dmg"
         let google = #"<a href=""# + hub + #"">App</a><a href=""# + ide + #"">IDE</a>"#
+        check(TargetReleases.officialPage(.kiroCrew) == nil, "Kiro Crew handles its own updates")
+        check(TargetReleases.googleVersion(google, kind: .kiroCrew, platform: "darwin-arm") == nil, "Google releases cannot update Kiro Crew")
         check(TargetReleases.googleVersion(google, kind: .antigravity, platform: "darwin-arm") == "2.35.2", "Select App installer")
         check(TargetReleases.googleVersion(google, kind: .antigravityIDE, platform: "darwin-arm") == "2.8.0", "Select standalone IDE installer")
         check(TargetReleases.googleVersion(google, kind: .antigravity, platform: "darwin-x64") == nil, "No badge for another architecture")

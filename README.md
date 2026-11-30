@@ -93,6 +93,8 @@ Local Route Launcher 保存本地 HTTP 代理设置，并在启动兼容的 Elec
 3. 保存工作并正常退出所选应用，再点击对应的 **启动** 按钮。
 4. 点击 **查看代理情况** 检查连接，按需打开详细报告。
 
+**Kiro Crew（macOS 源码构建）**：在主窗口侧栏选择 Kiro Crew，默认路径为 `/Applications/KiroCrew.app`。也可以从菜单栏启动或停止它。启动后，后台服务显示「后台代理未确认」。发送消息时在主窗口点击「查看代理情况」，若观察到本次启动的 Gateway 或它直接启动的 Crew 模型引擎连接了所选代理，提示会变为「观察到后台代理连接」。复用已有 Gateway，或只有经 `kiro-cli` 中转的模型进程连到代理时，界面会显示「后台代理未确认」。
+
 **修改配置后需要重启对应应用，后续也请通过启动器打开。** 从 Dock 直接打开应用，不会自动附带这里保存的代理配置。
 
 关闭主窗口后，仍可从 macOS 菜单栏或 Windows 系统托盘操作。退出启动器不会停止已运行的应用。
@@ -182,7 +184,7 @@ make verify      # 验证安装包、签名与图标
 
 ## 隐私与许可证
 
-无账号登录、遥测或自动上传；配置保存在本机。连接检查会经指定代理向 `chatgpt.com`（ChatGPT）或 `antigravity.google`（Antigravity）发起不携带账号凭据的 HEAD 请求。诊断报告在本地显示，分享前请移除私人路径、内部地址等敏感信息。[隐私说明](docs/PRIVACY.md) · [安全问题](SECURITY.md)
+无账号登录、遥测或自动上传；配置保存在本机。连接检查会经指定代理向所选应用的网站（ChatGPT 的 `chatgpt.com`、Antigravity 的 `antigravity.google`、macOS 上 Kiro Crew 的 `kiro.dev`）发起不携带账号凭据的 HEAD 请求。诊断报告在本地显示，分享前请移除私人路径、内部地址等敏感信息。[隐私说明](docs/PRIVACY.md) · [安全问题](SECURITY.md)
 
 **作者：Oliver** · [oliver804x@gmail.com](mailto:oliver804x@gmail.com)<br>
 **许可证：[MIT](LICENSE)** · [更新日志](CHANGELOG.md)

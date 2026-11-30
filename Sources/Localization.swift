@@ -69,6 +69,8 @@ enum L10n {
         "跟随系统": "Follow system",
         "我的应用": "My apps",
         "后台服务": "Background services",
+        "后台代理未确认": "Background proxy unconfirmed",
+        "观察到后台代理连接": "Background proxy connection observed",
         "后台连接尚需实际请求验证；未观察到不等于未使用代理。": "Background connections require a real request to verify; no observation does not mean no proxy use.",
 
         "ChatGPT 运行中": "ChatGPT running",

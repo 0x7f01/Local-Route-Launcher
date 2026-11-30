@@ -20,6 +20,8 @@ En ejecución
 Seguir el sistema
 Mis aplicaciones
 Servicios en segundo plano
+Uso del proxy en segundo plano sin confirmar
+Se observó una conexión al proxy en segundo plano
 Las conexiones en segundo plano requieren una solicitud real para verificarlas; no observarlas no significa que no usen el proxy.
 ChatGPT en ejecución
 ChatGPT detenido

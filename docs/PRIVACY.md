@@ -8,7 +8,9 @@
 
 ## 网络请求
 
-启动器在启动前或用户点击检查时，通过配置的代理向 `https://chatgpt.com/` 发起 HEAD 请求，以检查 CONNECT 隧道和 TLS。该请求不附带 ChatGPT 账号凭据，网站仍会看到代理出口 IP 等正常网络请求信息。
+用户选择 ChatGPT 时，启动器在启动前或用户点击检查时，通过配置的代理向 `https://chatgpt.com/` 发起 HEAD 请求，以检查 CONNECT 隧道和 TLS。该请求不附带 ChatGPT 账号凭据，网站仍会看到代理出口 IP 等正常网络请求信息。
+
+在 macOS 上选择 Kiro Crew 时，探测地址为 `https://kiro.dev/crew/`。启动器只根据桌面应用进程树中可见的 TCP 连接判断后台代理状态。
 
 ChatGPT 自身及代理服务的数据处理由对应软件决定。启动器不包含遥测、分析 SDK、自动上传、自动下载安装服务。
 

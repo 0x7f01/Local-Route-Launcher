@@ -181,7 +181,7 @@ The installer is written to `dist/1.4.4/`. Tests use an isolated fixture, not a 
 
 ## Privacy and license
 
-No login, telemetry, or automatic uploads; settings stay on your device. Connection checks send a HEAD request to `chatgpt.com` through the configured proxy without account credentials. Reports are displayed locally; remove private paths, internal addresses, and other sensitive details before sharing. [Privacy](docs/PRIVACY.en.md) · [Security](SECURITY.md)
+No login, telemetry, or automatic uploads; settings stay on your device. Connection checks send a HEAD request to the selected app’s website (`chatgpt.com`, `antigravity.google`, or `kiro.dev` for Kiro Crew on macOS) through the configured proxy without account credentials. Reports are displayed locally; remove private paths, internal addresses, and other sensitive details before sharing. [Privacy](docs/PRIVACY.en.md) · [Security](SECURITY.md)
 
 **Author: Oliver** · [oliver804x@gmail.com](mailto:oliver804x@gmail.com)<br>
 **License: [MIT](LICENSE)** · [Changelog](CHANGELOG.md)
@@ -189,6 +189,8 @@ No login, telemetry, or automatic uploads; settings stay on your device. Connect
 Independent project, not affiliated with, sponsored by, or endorsed by OpenAI or Google. Product names and trademarks belong to their respective owners and identify compatibility only. Use only with networks and services you are authorized to access; applicable laws and service terms still apply. [Usage boundaries](docs/USAGE.en.md) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Project introduction](docs/ANNOUNCEMENT.en.md).
 
 ### Multi-app support
+
+macOS builds from this source also include **Kiro Crew** in the sidebar and menu bar. Launch or stop `/Applications/KiroCrew.app` from either location. In the main window, check connections while sending a message to see whether the new Gateway or the Crew model engine it launched directly has an active connection to the selected proxy. The backend status stays unconfirmed when Crew reuses an existing Gateway or when only a model process launched through the `kiro-cli` relay connects to the proxy.
 
 Select ChatGPT, Antigravity App, or Antigravity IDE in the sidebar. Each app has separate saved proxy settings, a retained editing draft, launch controls, and diagnostics. Existing ChatGPT settings are preserved. Choose any of the nine languages or Follow system from the main window or menu bar / tray; language is shared across all apps. Save work before stopping an app. New proxy settings take effect on its next launch.
 

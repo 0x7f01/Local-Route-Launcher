@@ -8,7 +8,9 @@ The interface language, proxy host, port, and selected application path are stor
 
 ## Network requests
 
-Before launch or when a user requests a check, the launcher sends a HEAD request to `https://chatgpt.com/` through the configured proxy to verify CONNECT and TLS. It sends no ChatGPT account credentials. The website still receives ordinary request information such as the proxy's exit IP address.
+When ChatGPT is selected, the launcher sends a pre-launch or user-requested HEAD request to `https://chatgpt.com/` through the configured proxy to verify CONNECT and TLS. It sends no ChatGPT account credentials. The website still receives ordinary request information such as the proxy's exit IP address.
+
+The Kiro Crew profile on macOS sends this probe to `https://kiro.dev/crew/`. Backend proxy diagnostics use TCP connections visible in the desktop application's process tree.
 
 ChatGPT and the proxy service handle their own data. The launcher has no telemetry, analytics SDK, automatic upload, download, or installation service.
 

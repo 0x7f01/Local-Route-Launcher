@@ -49,6 +49,10 @@ enum LanguageTests {
         let endpoint = try ProxyEndpoint(host: "127.0.0.1", port: "7890")
         let snapshot = DiagnosticSnapshot(mainPIDs: [42], configured: true, arguments: "", connections: [TCPConnection(pid: 42, route: "127.0.0.1:5000->127.0.0.1:7890")], warnings: [])
         for language in AppLanguage.allCases {
+            for key in ["后台代理未确认", "观察到后台代理连接"] {
+                let status = L10n.text(key, language: language)
+                check(language == .chinese ? status == key : status != key, "Localized background proxy status in \(language.rawValue)")
+            }
             let probe = ProxyProbe.interpret(CommandResult(status: 0, output: "200 403"), language: language)
             let report = snapshot.report(endpoint: endpoint, probe: probe, language: language)
             check(probe.usable && report.contains("403") && report.contains("7890"), "Keep diagnostic facts in both languages")
@@ -80,6 +84,12 @@ enum LanguageTests {
         let store = LauncherStore(defaults: defaults, monitor: false)
         check(store.models[.chatgpt]!.port == "8080", "Legacy ChatGPT settings retained")
         check(store.models[.antigravity]!.port == "7890", "New apps do not inherit legacy overrides")
+        let crew = store.models[.kiroCrew]!
+        check(crew.host == "127.0.0.1" && crew.port == "7890" && crew.appPath == "/Applications/KiroCrew.app", "Kiro Crew starts with its own defaults")
+        crew.host = "127.0.0.2"
+        crew.port = "7893"
+        crew.appPath = "/nonexistent/Custom/KiroCrew.app"
+        crew.save()
         store.models[.antigravity]!.port = "7891"
         store.models[.antigravity]!.save()
         store.models[.antigravityIDE]!.port = "7892" // Draft only.
@@ -99,6 +109,8 @@ enum LanguageTests {
         check(restored.selected == .antigravityIDE, "Selected app persists")
         check(restored.models[.antigravity]!.port == "7891" && restored.current.port == "7890", "Only saved per-app configuration persists")
         check(restored.models[.chatgpt]!.host == "localhost", "Other app settings unchanged")
+        let restoredCrew = restored.models[.kiroCrew]!
+        check(restoredCrew.host == crew.host && restoredCrew.port == crew.port && restoredCrew.appPath == crew.appPath, "Kiro Crew proxy and path survive reopening")
         store.models[.antigravity]!.busy = true
         let before = store.current.language
         store.setLanguage(.english)
@@ -107,6 +119,10 @@ enum LanguageTests {
         for language in AppLanguage.allCases {
             store.setLanguage(language)
             check(store.current.text("运行中") != "运行中" || language == .chinese, "Running state localized")
+            check(crew.text("启动 ChatGPT").contains("Kiro Crew") && crew.text("选择已安装的 ChatGPT.app（Electron 版本）").contains("KiroCrew.app"), "Kiro Crew display name and bundle name are distinct")
+            check(!crew.backendOK && crew.backendStatus == crew.text("后台代理未确认"), "Kiro Crew background proxy starts unconfirmed in every language")
+            let crewProbe = ProxyProbe.interpret(CommandResult(status: 0, output: "200 403"), language: language, kind: .kiroCrew)
+            check(crewProbe.description.contains("kiro.dev"), "Kiro Crew probe identifies its own host in every language")
             let probe = ProxyProbe.interpret(CommandResult(status: 0, output: "200 403"), language: language, kind: .antigravity)
             check(probe.description.contains("antigravity.google") && !probe.description.contains("chatgpt.com"), "Target-specific probe host")
             let report = snapshot.report(endpoint: endpoint, probe: probe, language: language, kind: .antigravityIDE)

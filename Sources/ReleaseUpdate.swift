@@ -84,6 +84,7 @@ enum TargetReleases {
     }
 
     static func googleVersion(_ html: String, kind: ApplicationKind, platform: String) -> String? {
+        guard kind == .antigravity || kind == .antigravityIDE else { return nil }
         let prefix = kind == .antigravity
             ? "https://storage.googleapis.com/antigravity-public/antigravity-hub/"
             : "https://edgedl.me.gvt1.com/edgedl/release2/j0qc3/antigravity/stable/"
@@ -157,8 +158,12 @@ enum TargetReleases {
         return result
     }
 
-    static func officialPage(_ kind: ApplicationKind) -> URL {
-        kind == .chatgpt ? URL(string: "https://chatgpt.com/download/")! : google
+    static func officialPage(_ kind: ApplicationKind) -> URL? {
+        switch kind {
+        case .chatgpt: URL(string: "https://chatgpt.com/download/")
+        case .antigravity, .antigravityIDE: google
+        case .kiroCrew: nil
+        }
     }
 }
 
