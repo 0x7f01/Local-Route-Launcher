@@ -1,5 +1,10 @@
 # Changelog / 更新日志
 
+## 1.4.5 — 2026-12-01
+
+- macOS 新增 Kiro Crew 独立启动配置。连接检查可识别本次启动的 Gateway 和它直接启动的模型引擎的代理连接。复用已有 Gateway 时显示「后台代理未确认」。
+- Add a Kiro Crew profile on macOS. Connection checks identify proxy connections from the new Gateway and the model engine it launches directly. A reused Gateway keeps its unconfirmed status.
+
 ## 1.4.4 — 2026-11-26
 
 - Check official stable releases for ChatGPT, Antigravity App and Antigravity IDE and open the corresponding official update channel.

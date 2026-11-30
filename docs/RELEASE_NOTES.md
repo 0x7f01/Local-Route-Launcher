@@ -1,16 +1,14 @@
-## Local Route Launcher 1.4.4 — App update checks
+## Local Route Launcher 1.4.5 — Kiro Crew on macOS
 
 ### 中文
 
-- 检查 ChatGPT、Antigravity App 和 Antigravity IDE 的官方稳定版。确认有适用新版时，在主窗口版本号旁、菜单栏和托盘对应应用名称后显示“更新到”。
-- 点击徽标打开官方更新渠道。没有适用新版时，隐藏徽标。
-- 启动器自身的更新继续通过底部版本旁的入口处理。
+- 在主窗口或菜单栏启动和停止 Kiro Crew，独立保存代理和应用路径。
+- 在主窗口检查连接。本次启动的 Gateway 或其直接启动的模型引擎连到指定代理时，显示「观察到后台代理连接」。复用已有 Gateway 时，显示「后台代理未确认」。
 
 ### English
 
-- Check official stable channels for ChatGPT, Antigravity App and Antigravity IDE. Confirmed updates appear beside the installed version in the main window and beside the app name in the menu bar and tray.
-- Select the badge to open the official update channel. The badge stays hidden when no compatible update is available.
-- The launcher’s own updates still appear beside its version in the footer.
+- Start or stop Kiro Crew from the macOS main window or menu bar, with its own proxy settings and installation path.
+- Check connections in the main window to see when the new Gateway or the model engine it launches directly connects to the selected proxy. When Crew reuses an existing Gateway, its backend proxy status stays unconfirmed.
 
 **Platforms:** macOS 13+ on Apple Silicon / Intel; Windows x64 installer minimum remains Windows 10 1809. Windows Server 2022 / 2025 automated checks do not replace client OS acceptance. Target apps retain independent OS requirements. See [Windows compatibility](https://github.com/oliver804/Local-Route-Launcher/blob/main/docs/WINDOWS-COMPATIBILITY.en.md).
 
