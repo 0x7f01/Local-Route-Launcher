@@ -9,11 +9,15 @@ struct LauncherError: LocalizedError {
     func localized(in language: AppLanguage) -> String { L10n.text(message, language: language, arguments: arguments) }
 }
 
+enum ProxyScheme: String, Codable { case http, https }
+
 struct ProxyEndpoint: Equatable, Codable {
     let host: String
     let port: Int
+    private let proxyScheme: ProxyScheme?
+    var scheme: ProxyScheme { proxyScheme ?? .http }
 
-    init(host input: String, port inputPort: String) throws {
+    init(host input: String, port inputPort: String, scheme: ProxyScheme = .http) throws {
         var host = input.trimmingCharacters(in: .whitespacesAndNewlines)
         if host.hasPrefix("["), host.hasSuffix("]") { host = String(host.dropFirst().dropLast()) }
         guard !host.isEmpty else { throw LauncherError("请填写代理地址，例如 127.0.0.1。") }
@@ -32,10 +36,12 @@ struct ProxyEndpoint: Equatable, Codable {
         }
         self.host = host.lowercased()
         self.port = port
+        proxyScheme = scheme == .http ? nil : scheme
     }
 
     var authority: String { "\(host.contains(":") ? "[\(host)]" : host):\(port)" }
-    var url: String { "http://\(authority)" }
+    var url: String { "\(scheme.rawValue)://\(authority)" }
+    var displayAddress: String { scheme == .http ? authority : url }
     var launchArguments: [String] {
         ["--proxy-server=\(url)", "--proxy-bypass-list=localhost;127.0.0.1;[::1]", "--disable-quic"]
     }
@@ -45,6 +51,28 @@ struct ProxyEndpoint: Equatable, Codable {
          "NO_PROXY": "localhost,127.0.0.1,::1", "no_proxy": "localhost,127.0.0.1,::1",
          "NODE_USE_ENV_PROXY": "1"]
     }
+    func resolvedAuthorities() -> Set<String> {
+        guard scheme == .https else { return [] }
+        var hints = addrinfo()
+        hints.ai_family = AF_UNSPEC
+        hints.ai_socktype = SOCK_STREAM
+        var addresses: UnsafeMutablePointer<addrinfo>?
+        guard getaddrinfo(host, nil, &hints, &addresses) == 0, let addresses else { return [] }
+        defer { freeaddrinfo(addresses) }
+        var result: Set<String> = []
+        var current: UnsafeMutablePointer<addrinfo>? = addresses
+        while let entry = current {
+            let info = entry.pointee
+            var buffer = [CChar](repeating: 0, count: Int(NI_MAXHOST))
+            if getnameinfo(info.ai_addr, info.ai_addrlen, &buffer, socklen_t(buffer.count), nil, 0, NI_NUMERICHOST) == 0 {
+                let address = String(cString: buffer)
+                if let endpoint = try? ProxyEndpoint(host: address, port: String(port), scheme: scheme) { result.insert(endpoint.authority) }
+            }
+            current = info.ai_next
+        }
+        return result
+    }
+
     func matches(remote: String) -> Bool {
         let candidates = host == "localhost" ? ["127.0.0.1:\(port)", "[::1]:\(port)"] : [authority]
         return candidates.contains(remote)
@@ -58,10 +86,16 @@ struct CommandResult {
 
 enum Commands {
     // Never interpolate user input into a shell command. All arguments are passed separately.
-    static func run(_ executable: String, _ arguments: [String], timeout: TimeInterval = 10) throws -> CommandResult {
+    static func run(_ executable: String, _ arguments: [String], timeout: TimeInterval = 10,
+                    environment: [String: String]? = nil, input: Data? = nil,
+                    onLine: ((String) -> Void)? = nil) throws -> CommandResult {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: executable)
         process.arguments = arguments
+        process.environment = environment
+        let stdin = Pipe()
+        if input != nil { _ = fcntl(stdin.fileHandleForWriting.fileDescriptor, F_SETNOSIGPIPE, 1) }
+        process.standardInput = input == nil ? FileHandle.nullDevice : stdin
         let pipe = Pipe()
         process.standardOutput = pipe
         process.standardError = pipe
@@ -70,7 +104,26 @@ enum Commands {
             if process.isRunning { process.terminate() }
         }
         DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: watchdog)
-        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        if let input {
+            DispatchQueue.global().async {
+                try? stdin.fileHandleForWriting.write(contentsOf: input)
+                try? stdin.fileHandleForWriting.close()
+            }
+        }
+        let output = pipe.fileHandleForReading
+        let data: Data
+        if let onLine {
+            var received = Data(), line = Data()
+            while let chunk = try? output.read(upToCount: 4096), !chunk.isEmpty {
+                received.append(chunk)
+                for byte in chunk {
+                    if byte == 10 { onLine(String(decoding: line, as: UTF8.self)); line.removeAll(keepingCapacity: true) }
+                    else { line.append(byte) }
+                }
+            }
+            if !line.isEmpty { onLine(String(decoding: line, as: UTF8.self)) }
+            data = received
+        } else { data = output.readDataToEndOfFile() }
         process.waitUntilExit()
         watchdog.cancel()
         return CommandResult(status: process.terminationStatus, output: String(decoding: data, as: UTF8.self))
@@ -217,6 +270,16 @@ struct ProxyProbe {
             return interpret(result, language: language, kind: kind)
         } catch { return ProxyProbe(usable: false, description: L10n.error(error, language: language)) }
     }
+
+    static func checkSOCKS(_ host: String, port: Int) -> Bool {
+        guard let endpoint = try? ProxyEndpoint(host: host, port: String(port)),
+              let result = try? Commands.run("/usr/bin/curl", ["--disable", "--silent", "--head", "--noproxy", "",
+                "--socks5-hostname", endpoint.authority, "--connect-timeout", "5", "--max-time", "12",
+                "--output", "/dev/null", "--write-out", "%{http_code}", ApplicationKind.chatgpt.probeURL], timeout: 15),
+              result.status == 0, let code = Int(result.output) else { return false }
+        return (200...599).contains(code)
+    }
+
 }
 
 struct DiagnosticSnapshot {
@@ -226,6 +289,11 @@ struct DiagnosticSnapshot {
     let connections: [TCPConnection]
     let warnings: [String]
     var backendPIDs: Set<Int32> = []
+    var resolvedAuthorities: Set<String> = []
+
+    func matches(_ connection: TCPConnection, endpoint: ProxyEndpoint) -> Bool {
+        endpoint.matches(remote: connection.remote) || resolvedAuthorities.contains(connection.remote)
+    }
 
     static func collect(target: TargetApplication, endpoint: ProxyEndpoint, language: AppLanguage = .current) throws -> DiagnosticSnapshot {
         let ps = try Commands.run("/bin/ps", ["-axo", "pid=,ppid=,comm="])
@@ -253,12 +321,13 @@ struct DiagnosticSnapshot {
         warnings.append(contentsOf: TCPConnection.warnings(sockets, language: language))
         return DiagnosticSnapshot(mainPIDs: mainPIDs, configured: configured, arguments: argumentLines.joined(separator: "\n"),
                                   connections: TCPConnection.parse(sockets.output), warnings: warnings,
-                                  backendPIDs: Set(rows.filter { family.contains($0.pid) && $0.executable.lowercased().contains("language_server") }.map(\.pid)))
+                                  backendPIDs: Set(rows.filter { family.contains($0.pid) && $0.executable.lowercased().contains("language_server") }.map(\.pid)),
+                                  resolvedAuthorities: endpoint.resolvedAuthorities())
     }
 
     func report(endpoint: ProxyEndpoint, probe: ProxyProbe, language: AppLanguage = .current, kind: ApplicationKind = .chatgpt, checkedAt: Date = Date()) -> String {
         func t(_ key: String, _ args: String...) -> String { L10n.text(key, language: language, arguments: args).replacingOccurrences(of: "ChatGPT", with: kind.name) }
-        let matched = connections.filter { endpoint.matches(remote: $0.remote) }
+        let matched = connections.filter { matches($0, endpoint: endpoint) }
         let formatter = DateFormatter()
         formatter.locale = language.locale
         formatter.dateStyle = .medium
@@ -273,7 +342,7 @@ struct DiagnosticSnapshot {
             "", t("ChatGPT 及其子进程的当前 TCP 连接："),
             connections.isEmpty ? t("无可见的已建立连接") : connections.map { "PID \($0.pid)  \($0.route)" }.joined(separator: "\n"),
             "", t("后台服务"),
-            backendPIDs.isEmpty ? t("尚未观察到") : backendPIDs.sorted().map { pid in "PID \(pid): \(connections.filter { $0.pid == pid && endpoint.matches(remote: $0.remote) }.count)" }.joined(separator: "\n"),
+            backendPIDs.isEmpty ? t("尚未观察到") : backendPIDs.sorted().map { pid in "PID \(pid): \(connections.filter { $0.pid == pid && matches($0, endpoint: endpoint) }.count)" }.joined(separator: "\n"),
             t("后台连接尚需实际请求验证；未观察到不等于未使用代理。"),
             "", warnings.joined(separator: "\n"),
             t("连接快照不证明全部流量均经过代理；域名代理地址与数字 IP 可能无法直接匹配。其他连接也可能来自本地工具或子进程。"),

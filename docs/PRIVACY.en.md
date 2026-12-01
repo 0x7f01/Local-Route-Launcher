@@ -12,6 +12,12 @@ Before launch or when a user requests a check, the launcher sends a HEAD request
 
 ChatGPT and the proxy service handle their own data. The launcher has no telemetry, analytics SDK, automatic upload, download, or installation service.
 
+## Remote proxy
+
+The local configuration stores the server address, SSH username, verified host fingerprint, proxy endpoint and app assignments. On macOS, after successful SSH key authentication, the launcher records the login method and any local key file path for future maintenance. Selecting **Remember password** saves the SSH password to Keychain after successful deployment. Uninstalling the proxy removes the corresponding Keychain entry after the server confirms removal. Unsaved SSH passwords, private key passphrases and sudo passwords are used during the current operation. The launcher connects by SSH only to the server you select for setup or maintenance. During deployment, the server contacts its package repositories, GitHub and Let's Encrypt for dependencies, GOST and a certificate. Those services receive ordinary network request and certificate identifier information.
+
+On macOS, a server status read stores the observed GOST version, operating system, CPU and memory specs locally. The GOST update check fetches public GitHub release information from this computer without including the server address or SSH credentials.
+
 ## Diagnostics
 
 The launcher reads application processes, launch arguments, and established TCP connections. Reports show process IDs, endpoints, and diagnostic details locally; copying a report only writes to the local clipboard. Review and redact internal network information before publishing reports.
@@ -26,7 +32,7 @@ The historical preferences domain is retained across the 1.1.0 rename so existin
 
 ## Windows settings and checks
 
-Windows stores language, theme, host, port and selected executable in `%LOCALAPPDATA%\LocalRouteLauncher\settings.json`. Uninstall preserves this file; you may delete it separately. Launch only passes child-process settings; the proxy HEAD request occurs when you choose Check connection. Discovery queries current-user installed packages. Process inspection reads the Windows process list locally and filters reports to the selected app and descendants. TCP inspection uses the system API, without capturing traffic contents or uploading reports. Account data, cookies and chats are not read. System proxy, DNS and network registry settings are not changed.
+Windows stores language, theme, host, port and selected executable in `%LOCALAPPDATA%\LocalRouteLauncher\settings.json`. Uninstall preserves this file; you may delete it separately. The launcher sends a proxy HEAD request before launch or when you choose Check connection and passes proxy settings to the target process. Discovery queries current-user installed packages. Process inspection reads the Windows process list locally and filters reports to the selected app and descendants. TCP inspection uses the system API, without capturing traffic contents or uploading reports. Account data, cookies and chats are not read. System proxy, DNS and network registry settings are not changed.
 
 ## Website analytics
 

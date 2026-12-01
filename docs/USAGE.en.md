@@ -2,7 +2,7 @@
 
 [中文](USAGE.md) | **English**
 
-Local Route Launcher is an independent, MIT-licensed utility that passes local HTTP proxy settings to compatible applications. It is not a proxy provider, VPN, ChatGPT client, or OpenAI service. It does not include ChatGPT binaries or grant access to accounts, subscriptions, or restricted services.
+Local Route Launcher is an independent, MIT-licensed utility that passes HTTP or HTTPS proxy settings to compatible applications. It is not a proxy provider, VPN, ChatGPT client, or OpenAI service. It does not include ChatGPT binaries or grant access to accounts, subscriptions, or restricted services.
 
 Use it only with networks, proxy services, and accounts you are authorized to use. Applicable laws, network policies, and third-party service terms still apply. The project does not authorize bypassing access restrictions, account controls, rate limits, or other protective measures. Availability and permission to access a service are separate from whether a connection succeeds.
 
@@ -21,3 +21,15 @@ Windows: requires a directly launchable compatible Electron target app; restrict
 Select an app in the sidebar and save its host, port and path independently. Language, appearance and GitHub controls live at the upper right and are also available in the menu/tray panel. Closing the main window keeps the launcher accessible there.
 
 The version-adjacent badge appears only when a newer stable launcher release has an installer for this platform and build architecture. Clicking downloads that installer directly in your browser, without an intermediate panel. Run the downloaded installer to finish updating. No badge is shown otherwise; offline checks do not interrupt use.
+
+## Remote proxy
+
+Open **Remote proxy** in the sidebar and connect to an Ubuntu 24.04 LTS server you administer (x86_64 or arm64) using an SSH password or private key. macOS also supports the system SSH agent. Deployment requires root or sudo access. On the first connection, verify the SSH ED25519 fingerprint using your provider's console.
+
+On macOS, the editable server name and SSH username start as `VPS-1` and `root`. The TLS setting defaults to a public IP certificate and the HTTPS proxy port defaults to `8443`. You can edit the detected public IP or use a domain certificate. A domain must resolve to the server. Issuing and renewing the certificate requires a publicly reachable TCP port 80 that is available on the server. Restrict the proxy port in your cloud firewall to the configured source. Optional standard SOCKS5 uses a separate port with the same source restriction.
+
+After you confirm the plan, the launcher installs GOST and the required dependencies, obtains a certificate with Certbot, and sets up boot startup and renewal. It saves the proxy after verifying HTTPS forwarding. Restart assigned apps to apply their new proxy settings. Their connections go directly to the VPS and can continue after you quit the launcher.
+
+Under **Manage**, you can check the service, change its allowed source, restart it, or uninstall it. A changed source rule is applied provisionally and committed after verification from this computer. On macOS, Manage groups the observed version, system and hardware specs under GOST service, server information and SSH connection. **Check for GOST updates** reads the installed version and official release information. A release can be installed when it matches the launcher's pinned checksum and the server architecture. Installation and service maintenance results stay open and can be revisited from **Last action**.
+
+On macOS, **Uninstall proxy** lists affected apps and asks for confirmation. Once the proxy is removed, select another proxy for those apps and restart any that are running. Windows requires you to unassign and quit affected apps before uninstalling. During macOS deployment, **Remember password** saves the SSH password to Keychain after successful deployment for later server maintenance.

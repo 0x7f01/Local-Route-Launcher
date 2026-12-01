@@ -1,8 +1,8 @@
 <h1 align="center">Local Route Launcher</h1>
-<p align="center">App-specific launch settings for macOS and Windows</p>
+<p align="center">Per-app proxy settings for macOS and Windows</p>
 
 <p align="center">
-  <a href="https://github.com/oliver804/Local-Route-Launcher/releases/tag/v1.4.4"><img src="https://img.shields.io/badge/version-1.4.4-168570" alt="Version 1.4.4"></a>
+  <a href="https://github.com/oliver804/Local-Route-Launcher/releases/tag/v1.5.0"><img src="https://img.shields.io/badge/version-1.5.0-168570" alt="Version 1.5.0"></a>
   <img src="https://img.shields.io/badge/macOS-13%2B-333333" alt="macOS 13+">
   <img src="https://img.shields.io/badge/macOS-arm64_%7C_x86__64-333333" alt="Apple Silicon and Intel">
   <img src="https://img.shields.io/badge/Windows-10%2F11_x64-0078D4" alt="Windows 10 / 11 x64">
@@ -11,14 +11,14 @@
 <p align="center">
   <a href="README.md">简体中文</a> · <b>English</b><br>
   <a href="https://oliver804.github.io/Local-Route-Launcher/en/">Website</a> ·
-  <a href="https://github.com/oliver804/Local-Route-Launcher/releases/tag/v1.4.4">Download</a> ·
-  <a href="https://oliver804.github.io/Local-Route-Launcher/en/blog/v1.4.2/">Release article</a> ·
+  <a href="https://github.com/oliver804/Local-Route-Launcher/releases/tag/v1.5.0">Download</a> ·
+  <a href="https://github.com/oliver804/Local-Route-Launcher/releases">Release history</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#faq">FAQ</a> ·
   <a href="https://github.com/oliver804/Local-Route-Launcher/issues">Report an issue</a>
 </p>
 
-> Current stable release: [v1.4.4](https://github.com/oliver804/Local-Route-Launcher/releases/tag/v1.4.4), with separate profiles for ChatGPT, Antigravity App and Antigravity IDE.
+> Current stable release: [v1.5.0](https://github.com/oliver804/Local-Route-Launcher/releases/tag/v1.5.0). Deploy and manage GOST on your own server.
 
 ## Preview
 
@@ -49,13 +49,14 @@
 
 ## About
 
-Local Route Launcher saves local HTTP proxy settings and passes them to compatible Electron-based ChatGPT, Antigravity App and Antigravity IDE installations at launch. It uses a proxy you already run and does not supply network access or a proxy service.
+Local Route Launcher is an open-source desktop tool that saves separate proxy launch settings for compatible builds of ChatGPT, Antigravity App and Antigravity IDE. Use an existing proxy or deploy GOST on an Ubuntu 24.04 LTS server you manage.
 
 It uses application-supported launch arguments and environment variables, without changing system proxy or DNS settings. Built with SwiftUI + AppKit on macOS and WPF on Windows. The Windows installer includes its .NET runtime.
 
 ## Features
 
-- **Dedicated proxy**: save a host and port; supports HTTP proxies and compatible mixed proxy ports without authentication.
+- **Dedicated proxy**: save an HTTP or mixed proxy host and port that needs no proxy account, or select a deployed GOST HTTPS endpoint.
+- **Remote proxy**: deploy GOST over SSH using a password or private key, view service status, manage allowed client addresses, and assign the endpoint to individual apps. [See the remote proxy guide](docs/USAGE.en.md#remote-proxy).
 - **Multi-app profiles**: independent configuration and launch controls for ChatGPT, Antigravity App and Antigravity IDE.
 - **Start and stop**: launch the selected app with proxy settings or request a graceful shutdown.
 - **Connection checks**: inspect proxy connectivity, actual launch arguments, and application TCP connections.
@@ -70,13 +71,13 @@ Interface languages: English, Simplified Chinese, Traditional Chinese, Russian, 
 
 | Version | Requirements | Download |
 | --- | --- | --- |
-| **v1.4.4** | Apple Silicon · macOS 13+ | [Download DMG](https://github.com/oliver804/Local-Route-Launcher/releases/download/v1.4.4/Local-Route-Launcher-1.4.4-arm64.dmg) |
-| **v1.4.4** | Intel · x86_64 · macOS 13+ | [Download DMG](https://github.com/oliver804/Local-Route-Launcher/releases/download/v1.4.4/Local-Route-Launcher-1.4.4-x86_64.dmg) |
-| **v1.4.4** | Windows 10 1809+ / Windows 11 · x64 | [Download EXE installer](https://github.com/oliver804/Local-Route-Launcher/releases/download/v1.4.4/Local-Route-Launcher-1.4.4-windows-x64-setup.exe) |
+| **v1.5.0** | Apple Silicon · macOS 13+ | [Download DMG](https://github.com/oliver804/Local-Route-Launcher/releases/download/v1.5.0/Local-Route-Launcher-1.5.0-arm64.dmg) |
+| **v1.5.0** | Intel · x86_64 · macOS 13+ | [Download DMG](https://github.com/oliver804/Local-Route-Launcher/releases/download/v1.5.0/Local-Route-Launcher-1.5.0-x86_64.dmg) |
+| **v1.5.0** | Windows 10 1809+ / Windows 11 · x64 | [Download EXE installer](https://github.com/oliver804/Local-Route-Launcher/releases/download/v1.5.0/Local-Route-Launcher-1.5.0-windows-x64-setup.exe) |
 
 Check Apple menu → **About This Mac**: choose **arm64** for Apple M-series chips or **x86_64** for Intel processors. Both installers require macOS 13+.
 
-Open the DMG and drag **Local Route Launcher** to **Applications**. The [release page](https://github.com/oliver804/Local-Route-Launcher/releases/tag/v1.4.4) also provides a source archive and SHA-256 checksums.
+Open the DMG and drag **Local Route Launcher** to **Applications**. The [release page](https://github.com/oliver804/Local-Route-Launcher/releases/tag/v1.5.0) also provides a source archive and SHA-256 checksums.
 
 > Detectable **Electron versions of ChatGPT, Antigravity App and Antigravity IDE** are supported. Intel Macs need an Intel or Universal build of the target app; this launcher cannot run an Apple-Silicon-only app on Intel. Older native versions and Windows ARM64 remain unsupported. Restricted Microsoft Store packages may not allow direct launch.
 
@@ -88,9 +89,9 @@ The installer is not Authenticode-signed and may trigger SmartScreen. Verify the
 
 ## Quick start
 
-1. Keep an authorized local HTTP proxy running. Choose your language from the launcher’s language picker.
-2. Enter the host and port, such as `127.0.0.1` and `7890`, then click **Save settings**.
-3. Select the app in the sidebar, save any open work and quit it normally, then click its **Start** button.
+1. Use an existing proxy or deploy GOST from **Remote proxy**.
+2. Choose an app in the sidebar, enter a proxy host and port (such as `127.0.0.1` and `7890`) or select a deployed server, then save.
+3. Save any open work and quit the app normally, then click its **Start** button.
 4. Click **Check connection** and open the detailed report if needed.
 
 **Restart the selected app after changing settings, and use the launcher for future launches.** Opening the app directly from the Dock does not automatically apply the proxy settings saved here.
@@ -109,7 +110,7 @@ Current builds use an ad-hoc signature and are not Developer ID signed or notari
 <details>
 <summary><b>Does the launcher provide a proxy? Does all traffic use it?</b></summary>
 
-The launcher requires an existing local HTTP proxy. It passes settings to compatible applications without changing system proxy or DNS configuration. It does not guarantee routing for every component.
+Use an existing proxy or have the launcher deploy GOST on a server you manage. Proxy settings apply per compatible app at launch.
 
 The proxy primarily covers Chromium HTTP, HTTPS, and WebSocket requests, with QUIC disabled. Voice, WebRTC, UDP, and child processes that ignore proxy environment variables are not guaranteed to use it. Behavior may also change with ChatGPT or Electron updates.
 
@@ -163,7 +164,7 @@ make dmg         # Create DMG, source ZIP, and checksums
 make verify      # Validate the package, signature, and icon
 ```
 
-The app is written to `build/release/<architecture>/`, and release files to `dist/1.4.4/`. [`VERSION`](VERSION) is the single build-version source.
+The app is written to `build/release/<architecture>/`, and release files to `dist/1.5.0/`. [`VERSION`](VERSION) is the single build-version source.
 
 `make integration` and `make ui` require a logged-in macOS graphical session and only operate dedicated test apps and windows. `make previews` renders previews using sample data.
 
@@ -175,7 +176,7 @@ The default build targets the host architecture. Use `MACOS_ARCH=x86_64 make dmg
 ./scripts/build-windows.ps1 -Test
 ```
 
-The installer is written to `dist/1.4.4/`. Tests use an isolated fixture, not a real ChatGPT account.
+The installer is written to `dist/1.5.0/`. Tests use an isolated fixture, not a real ChatGPT account.
 
 [Issues](https://github.com/oliver804/Local-Route-Launcher/issues) and PRs are welcome. See [Contributing](CONTRIBUTING.md), [Architecture](docs/ARCHITECTURE.en.md), and [Releasing](docs/RELEASING.en.md) for development details.
 
@@ -186,7 +187,7 @@ No login, telemetry, or automatic uploads; settings stay on your device. Connect
 **Author: Oliver** · [oliver804x@gmail.com](mailto:oliver804x@gmail.com)<br>
 **License: [MIT](LICENSE)** · [Changelog](CHANGELOG.md)
 
-Independent project, not affiliated with, sponsored by, or endorsed by OpenAI or Google. Product names and trademarks belong to their respective owners and identify compatibility only. Use only with networks and services you are authorized to access; applicable laws and service terms still apply. [Usage boundaries](docs/USAGE.en.md) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Project introduction](docs/ANNOUNCEMENT.en.md).
+Independent open-source project. Third-party product names identify compatibility. [Usage boundaries](docs/USAGE.en.md) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Project introduction](docs/ANNOUNCEMENT.en.md).
 
 ### Multi-app support
 

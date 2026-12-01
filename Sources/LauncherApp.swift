@@ -1,244 +1,206 @@
 import SwiftUI
 import AppKit
 
-// Dynamic colors keep both the window and menu panel legible in Light and Dark Mode.
-private enum Palette {
-    static let accent = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(calibratedRed: 0.34, green: 0.83, blue: 0.68, alpha: 1)
-            : NSColor(calibratedRed: 0.04, green: 0.44, blue: 0.34, alpha: 1)
-    })
-    static let canvas = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(calibratedRed: 0.095, green: 0.11, blue: 0.105, alpha: 1)
-            : NSColor(calibratedRed: 0.956, green: 0.963, blue: 0.95, alpha: 1)
-    })
-    static let tool = Color(nsColor: NSColor(name: nil) { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(calibratedRed: 161/255, green: 177/255, blue: 168/255, alpha: 1)
-            : NSColor(calibratedRed: 93/255, green: 112/255, blue: 102/255, alpha: 1)
-    })
-    static let surface = Color(nsColor: .controlBackgroundColor)
-    static let border = Color.primary.opacity(0.065)
+// Native colors and spacing shared by the app cards and the approved remote proxy screens.
+enum Palette {
+    private static func adaptive(_ dark: UInt32, _ light: UInt32) -> Color {
+        Color(nsColor: NSColor(name: nil) { appearance in
+            let rgb = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light
+            return NSColor(srgbRed: CGFloat((rgb >> 16) & 255) / 255, green: CGFloat((rgb >> 8) & 255) / 255,
+                           blue: CGFloat(rgb & 255) / 255, alpha: 1)
+        })
+    }
+
+    static let accent = adaptive(0x6bdcc0, 0x07654f)
+    static let canvas = adaptive(0x202624, 0xf7faf8)
+    static let sidebar = adaptive(0x1f2523, 0xeef4f0)
+    static let surface = adaptive(0x1c211f, 0xffffff)
+    static let field = adaptive(0x252d29, 0xf0f5f2)
+    static let tile = adaptive(0x25302c, 0xeff6f2)
+    static let border = adaptive(0x37423c, 0xd5e1db)
+    static let ink = adaptive(0xeaf0ec, 0x192720)
+    static let muted = adaptive(0xa8b4ad, 0x495c51)
+    static let faint = adaptive(0x8d9a93, 0x53675c)
+    static let selected = adaptive(0x243d35, 0xd9efe5)
+    static let action = adaptive(0x1b725d, 0x116c55)
+    static let link = adaptive(0x8abdfb, 0x1b5b96)
+    static let amber = adaptive(0xf2c382, 0x80501a)
+    static let warning = adaptive(0x392f23, 0xfbecd6)
+    static let red = adaptive(0xffadab, 0x9d2e2c)
+    static let error = adaptive(0x412a29, 0xfbe6e4)
+    static let tool = muted
+    static let shadow = Color.black.opacity(0.37)
+    static let scrim = Color(red: 7/255, green: 11/255, blue: 9/255).opacity(0.66)
 }
 
-private struct Surface: ViewModifier {
-    var padding: CGFloat = 20
+struct Surface: ViewModifier {
     func body(content: Content) -> some View {
-        content.padding(padding)
-            .background(Palette.surface, in: RoundedRectangle(cornerRadius: 18))
-            .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Palette.border))
+        content.padding(.horizontal, 16).padding(.vertical, 15)
+            .background(Palette.surface, in: RoundedRectangle(cornerRadius: 15))
+            .overlay(RoundedRectangle(cornerRadius: 15).strokeBorder(Palette.border).allowsHitTesting(false))
     }
 }
 
-private struct ActionStyle: ButtonStyle {
-    var prominent = false
-    @Environment(\.isEnabled) private var enabled
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label.font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(prominent ? Color.white : Color.primary)
-            .frame(maxWidth: .infinity).padding(.vertical, 12)
-            .background(prominent ? Color(red: 0.055, green: 0.44, blue: 0.34) : Color.primary.opacity(0.055),
-                        in: RoundedRectangle(cornerRadius: 11))
-            .opacity(enabled ? (configuration.isPressed ? 0.75 : 1) : 0.36)
-            .contentShape(RoundedRectangle(cornerRadius: 11))
-    }
-}
-
-private struct RunningBadge: View {
+struct LauncherFooter: View {
     @ObservedObject var model: LauncherModel
-    var running: Bool { model.running }
-    var body: some View {
-        HStack(spacing: 6) {
-            Circle().fill(running ? Palette.accent : Color.secondary).frame(width: 6, height: 6)
-            Text(running ? model.text("ChatGPT 运行中") : model.text("ChatGPT 未运行")).font(.system(size: 11, weight: .medium))
-        }.foregroundStyle(running ? Palette.accent : .secondary)
-            .padding(.horizontal, 11).padding(.vertical, 7)
-            .background((running ? Palette.accent : Color.secondary).opacity(0.08), in: Capsule())
-    }
-}
 
-private struct StatusTile: View {
-    var title: String
-    var value: String
-    var success: Bool
-    var checked: Bool
-    var symbol: String
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Image(systemName: symbol).font(.system(size: 15)).foregroundStyle(.secondary)
-                Spacer()
-                Image(systemName: success ? "checkmark.circle.fill" : "circle.dashed")
-                    .font(.system(size: 13)).foregroundStyle(success ? Palette.accent : Color.secondary.opacity(0.6))
-            }
-            VStack(alignment: .leading, spacing: 5) {
-                Text(title).font(.system(size: 11)).foregroundStyle(.secondary)
-                Text(value).font(.system(size: 12, weight: .medium)).lineLimit(1).minimumScaleFactor(0.85)
-            }
-        }.padding(14).frame(maxWidth: .infinity, alignment: .leading)
-            .background(success && checked ? Palette.accent.opacity(0.065) : Color.primary.opacity(0.025), in: RoundedRectangle(cornerRadius: 12))
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 4) { RemoteGlyph(name: "macwindow", size: 12); Text(model.text("关闭窗口后，仍可从菜单栏访问")) }
+            Text(model.text("独立项目，与 OpenAI 无隶属或背书关系；商标归各自权利人所有。"))
+        }.font(.system(size: 10)).foregroundStyle(Palette.faint)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 24).padding(.top, 5).padding(.bottom, 10)
     }
 }
 
 struct LauncherView: View {
     @ObservedObject var model: LauncherModel
     var targetUpdate: String? = nil
+    var remoteProfiles: [RemoteProxyProfile] = []
+    @RemoteViewState private var remoteDraft: UUID?
+
+    private func copy(_ zh: String, _ en: String) -> String { RemoteCopy.text(model.language, zh, en) }
 
     var body: some View {
         VStack(spacing: 0) {
-        ScrollView {
-        VStack(alignment: .leading, spacing: 14) {
-            header
-            controlCard
-            settingsCard
-            diagnosticsCard
-        }
-        .padding(.horizontal, 24).padding(.top, 24).padding(.bottom, 14)
-        }
-        footer.padding(.horizontal, 24).padding(.top, 8).padding(.bottom, 14)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    header
+                    controlCard
+                    settingsCard
+                    diagnosticsCard
+                }.padding(.horizontal, 23).padding(.top, 23).padding(.bottom, 14)
+            }
+            LauncherFooter(model: model)
         }
         .frame(minWidth: 660, maxWidth: .infinity, maxHeight: .infinity)
-        .background(Palette.canvas)
-        .background(MainWindowPresence())
-        .tint(Palette.accent)
+        .background(Palette.canvas).tint(Palette.accent)
         .environment(\.locale, model.language.locale)
-        .environment(\.layoutDirection, model.language.isRightToLeft ? .rightToLeft : .leftToRight)
-        .sheet(isPresented: $model.showDetails) { reportSheet }
+        .onAppear { remoteDraft = model.remoteSelection }
+        .onChange(of: model.remoteSelection) { remoteDraft = $0 }
         .alert(model.message, isPresented: $model.isError) { Button(model.text("完成"), role: .cancel) {} }
     }
 
     private var header: some View {
         HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(model.kind.name).font(.system(size: 23, weight: .semibold))
-                Text(model.text("独立连接，轻松启动")).font(.system(size: 12)).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(model.kind.name).font(.system(size: 27, weight: .bold)).tracking(-0.55).frame(minHeight: 32.4)
+                Text(model.text("独立连接，轻松启动")).font(.system(size: 12)).foregroundStyle(Palette.muted).frame(minHeight: 17.8)
             }
             Spacer()
-            Text(model.version).font(.system(size: 11)).foregroundStyle(.secondary)
+            Text(model.version).font(.system(size: 11)).foregroundStyle(Palette.faint)
             if let targetUpdate { TargetUpdateBadge(model: model, version: targetUpdate) }
         }.padding(.bottom, 2)
     }
 
     private var controlCard: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(model.text("连接，从这里开始。"))
-                        .font(.system(size: 20, weight: .semibold))
-                    Text(model.text("仅为兼容应用传入设置，不修改系统网络。"))
-                        .font(.system(size: 12)).foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(model.text("连接，从这里开始。")).font(.system(size: 18, weight: .bold)).frame(minHeight: 26.6)
+                    Text(copy("仅为兼容应用传入设置。", "Applies settings to compatible apps.")).font(.system(size: 11)).foregroundStyle(Palette.faint)
                 }
                 Spacer()
-                RunningBadge(model: model)
+                RemoteChip(title: model.text(model.running ? "运行中" : "未运行"), tone: model.running ? .good : .neutral)
             }
-            HStack(spacing: 12) {
-                Label(model.kind.name, systemImage: model.kind.symbol)
-                    .font(.system(size: 12, weight: .medium))
-                Rectangle().fill(Palette.accent.opacity(0.2)).frame(height: 1)
-                Image(systemName: "arrow.right").font(.system(size: 10, weight: .medium)).foregroundStyle(Palette.accent)
-                Text(model.endpointLabel).environment(\.layoutDirection, .leftToRight).font(.system(size: 12, weight: .medium, design: .monospaced)).foregroundStyle(Palette.accent)
-                Text(model.text("HTTP 代理")).font(.system(size: 10)).foregroundStyle(.secondary)
-            }.environment(\.layoutDirection, .leftToRight).padding(13).background(Palette.accent.opacity(0.045), in: RoundedRectangle(cornerRadius: 10))
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
+                HStack(spacing: 8) { RemoteGlyph(name: model.kind.symbol); Text(model.kind.name) }.font(.system(size: 13, weight: .semibold))
+                Rectangle().fill(Palette.border).frame(height: 1)
+                RemoteGlyph(name: "arrow.right").foregroundStyle(Palette.accent)
+                Text(model.endpointLabel).font(.system(size: 12, weight: .semibold, design: .monospaced)).foregroundStyle(Palette.accent)
+                    .lineLimit(1).truncationMode(.middle).help(model.endpointLabel)
+                Text(model.isHTTPSRoute ? copy("HTTPS 代理", "HTTPS proxy") : model.text("HTTP 代理")).font(.system(size: 11)).foregroundStyle(Palette.faint)
+            }.ifNetworkDirection(true).padding(.horizontal, 10).frame(minHeight: 38)
+                .background(Palette.tile, in: RoundedRectangle(cornerRadius: 10))
+            HStack(spacing: 8) {
                 Button(action: model.start) { Label(model.text("启动 ChatGPT"), systemImage: "play.fill") }
-                    .buttonStyle(ActionStyle(prominent: true)).disabled(model.busy || model.running)
+                    .buttonStyle(RemoteButtonStyle(kind: .primary, expand: true)).disabled(model.busy || model.running)
                 Button(action: model.stop) { Label(model.text("停止 ChatGPT"), systemImage: "stop.fill") }
-                    .buttonStyle(ActionStyle()).disabled(model.busy || !model.running)
+                    .buttonStyle(RemoteButtonStyle(expand: true)).disabled(model.busy || !model.running)
             }
         }.modifier(Surface())
     }
 
     private var settingsCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Label(model.text("代理设置"), systemImage: "slider.horizontal.3").font(.system(size: 13, weight: .semibold))
+                sectionLabel(model.text("代理设置"), icon: "slider.horizontal.3")
                 Spacer()
-                Text(model.text("更改后需重新启动 ChatGPT")).font(.system(size: 10)).foregroundStyle(.secondary)
+                Text(model.text("更改后需重新启动 ChatGPT")).font(.system(size: 11)).foregroundStyle(Palette.faint)
+            }.padding(.bottom, 4)
+            HStack(alignment: .bottom, spacing: 9) {
+                RemoteSelectField(label: copy("代理来源", "Proxy source"), selection: $remoteDraft, choices: sourceChoices)
+                    .layoutPriority(1).frame(minWidth: 140, maxWidth: 232)
+                if let profile = remoteProfiles.first(where: { $0.id == remoteDraft }) {
+                    RemoteField(label: copy("HTTPS 代理入口", "HTTPS endpoint")) {
+                        Text(profile.settings.endpoint.url).font(.system(size: 13, design: .monospaced)).lineLimit(1).truncationMode(.middle)
+                            .textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
+                            .modifier(RemoteFieldChrome()).ifNetworkDirection(true).help(profile.settings.endpoint.url)
+                    }
+                } else {
+                    RemoteTextField(label: model.text("代理地址"), value: $model.host, mono: true)
+                    RemoteTextField(label: model.text("端口"), value: $model.port, mono: true).frame(width: 90)
+                }
+                RemoteButton(model.text("保存设置")) {
+                    model.save(source: remoteProfiles.first { $0.id == remoteDraft }, selected: remoteDraft)
+                }
             }
-            HStack(alignment: .bottom, spacing: 12) {
-                proxyField(model.text("代理地址"), placeholder: "127.0.0.1", text: $model.host)
-                proxyField(model.text("端口"), placeholder: "7890", text: $model.port).frame(width: 95)
-                Button(model.text("保存设置"), action: model.save).controlSize(.large).frame(height: 36)
+            if model.proxyChangeNeedsRestart {
+                RemoteNotice(text: copy("设置已保存，当前进程仍使用启动时的代理。重启应用后生效。", "Settings saved. The current process keeps its original proxy until you restart the app."), tone: .warn)
             }
             HStack(spacing: 7) {
-                Image(systemName: "app").foregroundStyle(.tertiary)
-                Text(model.appPath).environment(\.layoutDirection, .leftToRight).lineLimit(1).truncationMode(.middle).help(model.text("ChatGPT 版本：%@" , String(model.version)))
+                RemoteGlyph(name: "macwindow", size: 12).foregroundStyle(Palette.faint)
+                Text(model.appPath).fontDesign(.monospaced).ifNetworkDirection(true).lineLimit(1).truncationMode(.middle)
                 Spacer(minLength: 12)
-                Button(model.text("选择应用"), action: model.chooseApplication).buttonStyle(.link)
-            }.font(.system(size: 11)).foregroundStyle(.secondary)
+                Button(model.text("选择应用"), action: model.chooseApplication).buttonStyle(RemoteButtonStyle(kind: .link, compact: true))
+            }.font(.system(size: 11)).foregroundStyle(Palette.faint)
         }.modifier(Surface()).disabled(model.busy)
     }
 
-    private func proxyField(_ title: String, placeholder: String, text: Binding<String>) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(.system(size: 10, weight: .medium)).foregroundStyle(.secondary)
-            TextField(placeholder, text: text).textFieldStyle(.plain)
-                .environment(\.layoutDirection, .leftToRight)
-                .font(.system(size: 13, design: .monospaced))
-                .padding(.horizontal, 11).frame(height: 36)
-                .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 8))
-                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Palette.border))
-                .accessibilityLabel(title)
+    private var sourceChoices: [(UUID?, String)] {
+        var choices = [(UUID?.none, copy("手动代理", "Manual proxy"))] + remoteProfiles.map { (Optional($0.id), $0.name) }
+        if let current = remoteDraft, !remoteProfiles.contains(where: { $0.id == current }) {
+            choices.append((current, copy("远程代理已缺失", "Remote proxy missing")))
         }
+        return choices
     }
 
     private var diagnosticsCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Label(model.text("连接检查"), systemImage: "waveform.path.ecg").font(.system(size: 13, weight: .semibold))
+                sectionLabel(model.text("连接检查"), icon: "waveform.path.ecg")
                 Spacer()
                 Button(action: model.refresh) { Label(model.text("查看代理情况"), systemImage: "arrow.clockwise") }
-                    .buttonStyle(.link).font(.system(size: 11)).disabled(model.busy)
+                    .buttonStyle(RemoteButtonStyle(kind: .link, compact: true)).disabled(model.busy)
+            }.padding(.bottom, 4)
+            HStack(spacing: 8) {
+                RemoteTile(label: model.text("代理连通"), value: model.proxyStatus, endpoint: model.proxyOK)
+                RemoteTile(label: model.text("启动参数"), value: model.parameterStatus)
+                RemoteTile(label: model.text("实际连接"), value: model.connectionStatus)
             }
-            HStack(spacing: 10) {
-                StatusTile(title: model.text("代理连通"), value: model.proxyStatus, success: model.proxyOK, checked: model.checkedAt != nil, symbol: "network")
-                StatusTile(title: model.text("启动参数"), value: model.parameterStatus, success: model.parameterOK, checked: model.checkedAt != nil, symbol: "slider.horizontal.3")
-                StatusTile(title: model.text("实际连接"), value: model.connectionStatus, success: model.connectionOK, checked: model.checkedAt != nil, symbol: "arrow.left.arrow.right")
-            }
-            if model.kind != .chatgpt {
-                HStack {
-                    Label(model.text("后台服务"), systemImage: "server.rack")
-                    Spacer()
-                    Text(model.backendStatus).foregroundStyle(model.backendOK ? Palette.accent : .secondary)
-                }.font(.system(size: 11))
-                Text(model.text("后台连接尚需实际请求验证；未观察到不等于未使用代理。")).font(.system(size: 10)).foregroundStyle(.secondary)
-            }
+            Rectangle().fill(Palette.border).frame(height: 1).padding(.top, 1)
             HStack {
-                Text(model.checkedAt.map { model.text("最近检查 ") + $0.formatted(date: .omitted, time: .standard) } ?? model.text("检查代理连通性、启动配置与实际连接"))
-                    .font(.system(size: 10)).foregroundStyle(.secondary)
+                Text(model.text("后台服务"))
                 Spacer()
-                Button(model.text("详细报告")) { model.showDetails = true }.buttonStyle(.link).font(.system(size: 11))
+                Text(model.backendStatus)
+            }.font(.system(size: 11)).foregroundStyle(Palette.faint)
+            HStack {
+                Text(model.checkedAt.map { model.text("最近检查 ") + $0.formatted(date: .omitted, time: .standard) }
+                     ?? copy("连接结果是即时快照。", "Connection results are point-in-time snapshots."))
+                    .font(.system(size: 11)).foregroundStyle(Palette.faint)
+                Spacer()
+                Button(model.text("详细报告")) { model.showDetails = true }.buttonStyle(RemoteButtonStyle(kind: .link, compact: true))
+                    .disabled(model.checkedAt == nil)
             }
         }.modifier(Surface())
     }
 
-    private var footer: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 5) {
-                Image(systemName: "menubar.rectangle")
-                Text(model.text("关闭窗口后，仍可从菜单栏访问"))
-                Spacer()
-            }.font(.system(size: 10)).foregroundStyle(.secondary)
-            Text(model.text("独立项目，与 OpenAI 无隶属或背书关系；商标归各自权利人所有。"))
-                .font(.system(size: 10)).foregroundStyle(.secondary)
-        }.padding(.horizontal, 3)
-    }
-
-    private var reportSheet: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            HStack {
-                Label(model.text("代理检查报告"), systemImage: "doc.text.magnifyingglass").font(.system(size: 18, weight: .semibold))
-                Spacer()
-                Button(model.text("完成")) { model.showDetails = false }.keyboardShortcut(.defaultAction)
-            }
-            ScrollView {
-                Text(model.details).font(.system(size: 12, design: .monospaced)).textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading).padding(16)
-            }.background(Color.primary.opacity(0.025), in: RoundedRectangle(cornerRadius: 12))
-            Button { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(model.details, forType: .string) }
-                label: { Label(model.text("复制报告"), systemImage: "doc.on.doc") }
-        }.padding(24).frame(width: 650, height: 470)
+    private func sectionLabel(_ title: String, icon: String) -> some View {
+        HStack(spacing: 8) {
+            RemoteGlyph(name: icon).foregroundStyle(Palette.accent)
+            Text(title).font(.system(size: 15, weight: .semibold))
+        }
     }
 }
 
@@ -384,52 +346,107 @@ private struct UpdateIndicator: View {
 
 struct LauncherWindow: View {
     @ObservedObject var store: LauncherStore
+    @RemoteViewState var remoteDialog: RemoteDialogRoute?
+    var liveChecks = true
+
+    private var activeDialog: RemoteDialogRoute? {
+        remoteDialog ?? (store.current.showDetails ? .report(store.current.kind) : nil)
+    }
+
     var body: some View {
-        VStack(spacing: 0) {
-            ZStack {
-                Text("Local Route Launcher").font(.system(size: 12)).foregroundStyle(.secondary)
-                HStack { Spacer(); WindowTools(store: store) }.padding(.trailing, 16)
-            }.frame(height: 48).environment(\.layoutDirection, .leftToRight)
-            Divider()
-        HStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 24) {
-                HStack(spacing: 10) {
-                    BrandMark(size: 34)
-                    Text("Local Route\nLauncher").font(.system(size: 14, weight: .semibold))
-                }
-                Text(store.current.text("我的应用")).font(.system(size: 11)).foregroundStyle(.secondary)
-                VStack(spacing: 8) {
-                    ForEach(ApplicationKind.allCases) { kind in
-                        Button { store.selected = kind } label: {
-                            HStack(spacing: 10) {
-                                Image(systemName: kind.symbol).frame(width: 22)
-                                VStack(alignment: .leading, spacing: 5) {
-                                    HStack(spacing: 5) {
-                                        Text(kind.name).font(.system(size: 12, weight: .medium))
-                                        if store.selected != kind, store.targetUpdate(store.models[kind]!) != nil {
-                                            Circle().fill(Palette.accent).frame(width: 5, height: 5)
-                                        }
-                                    }
-                                    Text(store.models[kind]!.text(store.models[kind]!.running ? "运行中" : "未运行"))
-                                        .font(.system(size: 11)).foregroundStyle(store.models[kind]!.running ? Palette.accent : .secondary)
-                                }
-                                Spacer(minLength: 0)
-                            }.padding(12).frame(maxWidth: .infinity, alignment: .leading)
-                                .background(store.selected == kind ? Palette.accent.opacity(0.12) : Color.clear, in: RoundedRectangle(cornerRadius: 10))
-                                .contentShape(Rectangle())
-                        }.buttonStyle(.plain).accessibilityLabel(kind.name + (store.targetUpdate(store.models[kind]!) == nil ? "" : " · " + store.current.text("有更新")))
+        windowContent
+            .disabled(activeDialog != nil)
+            .allowsHitTesting(activeDialog == nil)
+            .accessibilityHidden(activeDialog != nil)
+            .overlay {
+                if let route = activeDialog {
+                    Palette.scrim.ignoresSafeArea()
+                    GeometryReader { space in
+                        let dialog = RemoteDialogHost(store: store, route: route, navigate: { remoteDialog = $0 }, liveChecks: liveChecks)
+                            .id(route)
+                        if case .manage = route {
+                            let fullDialog = dialog.fixedSize(horizontal: false, vertical: true).padding(.vertical, 13)
+                            ViewThatFits(in: .vertical) {
+                                fullDialog
+                                ScrollView { fullDialog.frame(maxWidth: .infinity) }
+                            }.frame(maxWidth: .infinity, maxHeight: .infinity)
+                        } else {
+                            dialog.frame(maxHeight: min(640, space.size.height - 26))
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        }
                     }
                 }
-                Spacer()
-                UpdateIndicator(store: store)
-            }.padding(16).padding(.top, 22).frame(width: 204)
-            Divider()
-            LauncherView(model: store.current, targetUpdate: store.targetUpdate(store.current)).id(store.selected)
-        }
-        }.frame(minWidth: 865, minHeight: 600)
+            }
+            .frame(minWidth: 865, minHeight: 600)
             .ignoresSafeArea(.container, edges: .top)
-            .background(Palette.canvas).tint(Palette.accent)
+            .background(Palette.canvas).foregroundStyle(Palette.ink).tint(Palette.accent)
+            .background(MainWindowPresence())
             .environment(\.layoutDirection, store.current.language.isRightToLeft ? .rightToLeft : .leftToRight)
+    }
+
+    private var windowContent: some View {
+        VStack(spacing: 0) {
+            ZStack {
+                Text("Local Route Launcher").font(.system(size: 12, weight: .medium)).foregroundStyle(Palette.muted)
+                HStack { Spacer(); WindowTools(store: store) }.padding(.trailing, 13)
+            }.frame(height: 48).environment(\.layoutDirection, .leftToRight)
+            Rectangle().fill(Palette.border).frame(height: 1)
+            HStack(spacing: 0) {
+                sidebar
+                Rectangle().fill(Palette.border).frame(width: 1)
+                if store.showingRemote {
+                    RemoteProxyView(store: store) { remoteDialog = $0 }
+                } else {
+                    LauncherView(model: store.current, targetUpdate: store.targetUpdate(store.current), remoteProfiles: store.remoteProfiles).id(store.selected)
+                }
+            }
+        }
+    }
+
+    private var sidebar: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack(spacing: 10) {
+                BrandMark(size: 35)
+                Text("Local Route\nLauncher").font(.system(size: 14, weight: .bold)).lineSpacing(-1)
+            }.padding(.horizontal, 2).padding(.top, 3).padding(.bottom, 10)
+            Text(store.current.text("我的应用")).font(.system(size: 10.5)).foregroundStyle(Palette.faint)
+                .padding(.leading, 7).padding(.top, 3)
+            ForEach(ApplicationKind.allCases) { kind in
+                let model = store.models[kind]!
+                let selected = !store.showingRemote && store.selected == kind
+                Button { store.showingRemote = false; store.selected = kind } label: {
+                    HStack(spacing: 10) {
+                        RemoteGlyph(name: kind.symbol)
+                            .foregroundStyle(selected ? Palette.accent : Palette.ink)
+                        VStack(alignment: .leading, spacing: 1) {
+                            HStack(spacing: 5) {
+                                Text(kind.name).font(.system(size: 13, weight: .semibold))
+                                if !selected, store.targetUpdate(model) != nil { Circle().fill(Palette.accent).frame(width: 5, height: 5) }
+                            }
+                            Text(model.text(model.running ? "运行中" : "未运行")).font(.system(size: 11))
+                                .foregroundStyle(model.running ? Palette.accent : Palette.faint)
+                        }
+                        Spacer(minLength: 0)
+                    }.padding(.horizontal, 10).frame(minHeight: 52.5)
+                        .background(selected ? Palette.selected : Color.clear, in: RoundedRectangle(cornerRadius: 10))
+                        .contentShape(Rectangle())
+                }.buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])
+            }
+            Rectangle().fill(Palette.border).frame(height: 1).padding(.horizontal, 6).padding(.top, 6).padding(.bottom, 3)
+            Button { store.showingRemote = true } label: {
+                HStack(spacing: 10) {
+                    RemoteGlyph(name: "server.rack").foregroundStyle(store.showingRemote ? Palette.accent : Palette.ink)
+                    Text(RemoteCopy.text(store.current.language, "远程代理", "Remote proxy")).font(.system(size: 13, weight: .semibold))
+                    Spacer(minLength: 0)
+                    Text(String(store.remoteProfiles.count)).font(.system(size: 11)).foregroundStyle(Palette.muted)
+                }.padding(.horizontal, 10).frame(minHeight: 50)
+                    .background(store.showingRemote ? Palette.selected : Color.clear, in: RoundedRectangle(cornerRadius: 10))
+                    .contentShape(Rectangle())
+            }.buttonStyle(.plain).accessibilityAddTraits(store.showingRemote ? .isSelected : [])
+            Spacer()
+            UpdateIndicator(store: store).padding(.leading, 3)
+        }.padding(.horizontal, 14).padding(.top, 23).padding(.bottom, 13)
+            .frame(width: 203).background(Palette.sidebar)
     }
 }
 
@@ -465,7 +482,8 @@ private struct MenuApplicationRow: View {
                         Text(model.kind.name).font(.system(size: 12, weight: .semibold)).layoutPriority(1)
                         if let targetUpdate { TargetUpdateBadge(model: model, version: targetUpdate, compact: true) }
                     }
-                    Text(model.endpointLabel).font(.system(size: 10, design: .monospaced)).foregroundStyle(.secondary).environment(\.layoutDirection, .leftToRight)
+                    Text(model.endpointLabel).font(.system(size: 10, design: .monospaced))
+                        .foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle).environment(\.layoutDirection, .leftToRight)
                 }
                 Spacer(minLength: 6)
                 VStack(alignment: .trailing, spacing: 5) {
@@ -619,7 +637,7 @@ struct LauncherApp: App {
         }
             .windowStyle(.hiddenTitleBar)
             .windowResizability(.contentMinSize)
-            .defaultSize(width: 1024, height: min(860, max(600, (NSScreen.main?.visibleFrame.height ?? 880) - 100)))
+            .defaultSize(width: 1070, height: min(720, max(600, (NSScreen.main?.visibleFrame.height ?? 880) - 100)))
             .defaultPosition(.center)
             .commands { LauncherCommands(model: store.current) { Task { await store.checkTargetUpdates() } } }
         MenuBarExtra {

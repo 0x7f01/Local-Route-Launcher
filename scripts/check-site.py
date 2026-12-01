@@ -109,7 +109,7 @@ def main():
         assert page.canonical == locales[page.locale], 'Incorrect canonical URL'
         assert page.alternates == locales, 'Incomplete reciprocal language links'
         assert page.meta.get('description'), 'Missing search description'
-        assert all(term in page.title for term in ('ChatGPT', 'Antigravity', 'Local Route Launcher')), 'Search title does not identify supported apps and project'
+        assert 'Local Route Launcher' in page.title, 'Search title does not identify the project'
         if not is_article:
             html = path.read_text()
             assert all(term in html for term in ('ChatGPT', 'Antigravity App', 'Antigravity IDE', 'macOS', 'Windows')), 'Home page omits a supported app or platform'

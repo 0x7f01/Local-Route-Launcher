@@ -8,6 +8,8 @@ public sealed record Settings
     public string Host { get; init; } = "127.0.0.1";
     public string Port { get; init; } = "7890";
     public string ApplicationPath { get; init; } = "";
+    public Guid? RemoteProxyId { get; init; }
+    public List<RemoteServer>? RemoteServers { get; init; }
     public string Language { get; init; } = "system";
     public string SelectedApplication { get; init; } = "chatgpt";
     public Dictionary<string, AppProfile>? Profiles { get; init; }
@@ -15,9 +17,9 @@ public sealed record Settings
     {
         _ = TargetApp.Get(id);
         var profiles = Profiles == null ? new Dictionary<string, AppProfile>() : new(Profiles);
-        profiles[SelectedApplication] = new(Host, Port, ApplicationPath);
+        profiles[SelectedApplication] = new(Host, Port, ApplicationPath, RemoteProxyId);
         var next = profiles.GetValueOrDefault(id) ?? new AppProfile();
-        return this with { SelectedApplication = id, Profiles = profiles, Host = next.Host, Port = next.Port, ApplicationPath = next.ApplicationPath };
+        return this with { SelectedApplication = id, Profiles = profiles, Host = next.Host, Port = next.Port, ApplicationPath = next.ApplicationPath, RemoteProxyId = next.RemoteProxyId };
     }
     public string ResolvedLanguage => Language == "system" ? AppLanguages.Resolve(CultureInfo.CurrentUICulture.Name) : Language;
     public bool CheckUpdatesAtStartup { get; init; } = true;
@@ -39,6 +41,15 @@ public sealed record Settings
             _ = TargetApp.Get(id);
             if (profile is null || profile.Host is null || profile.Port is null || profile.ApplicationPath is null) throw new InvalidDataException("InvalidSettings");
             _ = new ProxyEndpoint(profile.Host, profile.Port);
+        }
+        if (result.RemoteServers != null)
+        {
+            var ids = new HashSet<Guid>();
+            foreach (var server in result.RemoteServers)
+            {
+                if (server == null || !ids.Add(server.Id)) throw new InvalidDataException("InvalidSettings");
+                server.Validate();
+            }
         }
         return result;
     }

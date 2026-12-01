@@ -1,5 +1,10 @@
 # Changelog / 更新日志
 
+## 1.5.0
+
+- Deploy and manage GOST over SSH on an Ubuntu server you manage. Assign its HTTPS proxy to individual apps.
+- macOS 的 GOST 维护操作显示执行结果和版本信息。管理弹窗随内容撑开，菜单栏恢复紧凑尺寸，服务器规格优先显示固件报告的内存容量。
+
 ## 1.4.4 — 2026-11-26
 
 - Check official stable releases for ChatGPT, Antigravity App and Antigravity IDE and open the corresponding official update channel.

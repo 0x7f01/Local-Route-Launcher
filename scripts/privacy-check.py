@@ -28,7 +28,11 @@ def inspect(paths, root):
         data = path.read_bytes()
         label = str(path.relative_to(root))
         for name, pattern in PATTERNS.items():
-            if pattern.search(data):
+            checked = data
+            if name == 'private IPv4' and label in {'Resources/gost-deploy.sh', 'Contents/Resources/gost-deploy.sh'}:
+                # These RFC 1918 network prefixes appear only in the outbound deny rule.
+                checked = re.sub(rb'\b(?:10\.0\.0\.0/8|172\.16\.0\.0/12|192\.168\.0\.0/16)(?=[, }])', b'', data)
+            if pattern.search(checked):
                 failures.append((label, name))
         if any(match != APPROVED_EMAIL for match in EMAIL.findall(data)):
             failures.append((label, 'unapproved email address'))

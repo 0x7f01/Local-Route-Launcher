@@ -34,6 +34,19 @@ Check(UpdateSchedule.IsDue(At(27, 7), At(26, 19)), "Check overdue updates at the
 Check(new Settings().CheckUpdatesAtStartup, "Startup check default");
 var endpoint = new ProxyEndpoint(" 127.0.0.1 ", " 7890 ");
 Check(endpoint.Url == "http://127.0.0.1:7890", "IPv4 normalization");
+var secure = new ProxyEndpoint("proxy.example.com", "443", secure: true);
+Check(secure.Url == "https://proxy.example.com:443" && secure.Arguments[0] == "--proxy-server=https://proxy.example.com:443",
+    "TLS proxy scheme reaches Chromium");
+Check(secure.Environment["HTTPS_PROXY"] == secure.Url, "TLS proxy scheme reaches inherited environment");
+var remote = RemoteServer.Create(Guid.NewGuid(), "Example", "ssh.example.com", "22", "ubuntu",
+    "SHA256:" + new string('a', 43), "proxy.example.com", "443", "198.51.100.8", "1080", false);
+Check(remote.Endpoint == secure && remote.Allow == "198.51.100.8/32", "Normalize remote allowlist and TLS endpoint");
+var pickedRemote = new Settings { RemoteProxyId = remote.Id, RemoteServers = [remote] };
+Check(pickedRemote.Select("antigravity").RemoteProxyId == null &&
+    pickedRemote.Select("antigravity").Select("chatgpt").RemoteProxyId == remote.Id, "Each profile retains its own remote source");
+Reject(() => RemoteServer.AllowedSource("0.0.0.0/0"), "Reject an unrestricted source CIDR");
+Reject(() => RemoteServer.AllowedSource("198.51.100.8/32;exit"), "Reject malformed CIDR");
+Reject(() => (remote with { SocksPort = 443 }).Validate(), "Reject overlapping proxy ports");
 Check(new ProxyEndpoint("[::1]", "1").Url == "http://[::1]:1", "IPv6 brackets");
 Check(new ProxyEndpoint("LOCALHOST", "65535").Host == "localhost", "Case normalization");
 foreach (var host in new[] { "", "https://example.com", "user:pass@host", "a/b", "a b", "a\n--no-proxy-server", "a&b", "-host", "a..b", "::1%3" }) Reject(() => new ProxyEndpoint(host, "7890"), "Accepted malformed host");
