@@ -13,8 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "Resources/gost-deploy.sh"
 TOKEN = "1" * 32
 NEXT = "2" * 32
-IP_ARGS = ["203.0.113.42", "8443", "198.51.100.24/32", "1080", "ip"]
-DOMAIN_ARGS = ["proxy.example.com", "443", "198.51.100.24/32", "0", "domain"]
+IP_ARGS = ["192.168.50.42", "8443", "192.168.50.24/32", "1080", "ip"]
+DOMAIN_ARGS = ["proxy.example.com", "443", "192.168.50.24/32", "0", "domain"]
 
 MOCK = r"""
 import hashlib
@@ -181,14 +181,14 @@ def lifecycle():
         rules = f.state / "current/rules.nft"
         assert "type: tls" in config.read_text() and "type: socks5" in config.read_text()
         assert "whitelist: true" in config.read_text()
-        assert "ct state new" in rules.read_text() and "saddr 198.51.100.24/32" in rules.read_text()
+        assert "ct state new" in rules.read_text() and "saddr 192.168.50.24/32" in rules.read_text()
         f.run("status", match="LRL:pending")
         f.run("commit", match="LRL:committed")
         f.run("commit", match="LRL:running")
         f.run("status", changes={"FIXTURE_STATUS_UNAVAILABLE": "1"}, match="LRL:service-unknown")
         assert not (f.state / "pending").exists()
         changed = [*IP_ARGS]
-        changed[2] = "192.0.2.16/32"
+        changed[2] = "192.168.50.16/32"
         f.run("access", token=NEXT, args=changed, match="LRL:running")
         assert changed[2] in config.read_text()
         f.run("rollback", token=NEXT, match="LRL:rolled-back")

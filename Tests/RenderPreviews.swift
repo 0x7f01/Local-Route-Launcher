@@ -48,8 +48,8 @@ enum RenderPreviews {
     @MainActor
     private static func renderPublicScreenshots(defaults: UserDefaults) throws {
         let version = try String(contentsOfFile: "VERSION").trimmingCharacters(in: .whitespacesAndNewlines)
-        let ssh = try RemoteSSHAddress(host: "203.0.113.18", port: "22", user: "ubuntu")
-        let settings = try RemoteProxySettings(host: ssh.host, port: "8443", allow: "198.51.100.24/32",
+        let ssh = try RemoteSSHAddress(host: "192.168.50.18", port: "22", user: "ubuntu")
+        let settings = try RemoteProxySettings(host: ssh.host, port: "8443", allow: "192.168.50.24/32",
                                                socksPort: nil, useIPCertificate: true, sshPort: 22)
         let keyPrefix: [UInt8] = [0, 0, 0, 11] + Array("ssh-ed25519".utf8) + [0, 0, 0, 32]
         let key = try RemoteHostKey(Data(keyPrefix + Array(repeating: 1, count: 32)).base64EncodedString())
@@ -90,8 +90,8 @@ enum RenderPreviews {
         defaults.set(AppLanguage.chinese.rawValue, forKey: "interfaceLanguage")
         let store = LauncherStore(defaults: defaults, monitor: false, previewVersion: "1.4.4")
         store.showingRemote = true
-        let ssh = try RemoteSSHAddress(host: "203.0.113.18", port: "22", user: "ubuntu")
-        let settings = try RemoteProxySettings(host: "sg-proxy.example.com", port: "443", allow: "198.51.100.24/32",
+        let ssh = try RemoteSSHAddress(host: "192.168.50.18", port: "22", user: "ubuntu")
+        let settings = try RemoteProxySettings(host: "sg-proxy.example.com", port: "443", allow: "192.168.50.24/32",
                                               socksPort: nil, useIPCertificate: false, sshPort: 22)
         let keyPrefix: [UInt8] = [0, 0, 0, 11] + Array("ssh-ed25519".utf8) + [0, 0, 0, 32]
         let key = try RemoteHostKey(Data(keyPrefix + Array(repeating: 1, count: 32)).base64EncodedString())

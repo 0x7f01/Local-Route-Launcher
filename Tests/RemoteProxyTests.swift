@@ -23,17 +23,17 @@ enum RemoteProxyTests {
         let v6 = try ProxyEndpoint(host: "2001:db8::42", port: "443", scheme: .https)
         check(v6.url == "https://[2001:db8::42]:443", "IPv6 uses URL brackets")
 
-        let settings = try RemoteProxySettings(host: "proxy.example.com", port: "443", allow: "198.51.100.8",
+        let settings = try RemoteProxySettings(host: "proxy.example.com", port: "443", allow: "192.168.50.24",
                                                socksPort: "1080", useIPCertificate: false, sshPort: 22)
-        check(settings.arguments == ["proxy.example.com", "443", "198.51.100.8/32", "1080", "domain"], "Canonical deployment arguments")
+        check(settings.arguments == ["proxy.example.com", "443", "192.168.50.24/32", "1080", "domain"], "Canonical deployment arguments")
         check((try? RemoteProxySettings.validSource("2001:db8::6")) == "2001:db8::6/128", "IPv6 source default mask")
-        for invalid in ["", "0.0.0.0/0", "::/0", "198.51.100.6/33", "198.51.100.6/1;exit", "proxy.example.com", "198.51.100.6,198.51.100.7"] {
+        for invalid in ["", "0.0.0.0/0", "::/0", "192.168.50.24/33", "192.168.50.24/1;exit", "proxy.example.com", "192.168.50.24,192.168.50.16"] {
             rejects { _ = try RemoteProxySettings.validSource(invalid) }
         }
-        rejects { _ = try RemoteProxySettings(host: "proxy.example.com", port: "443", allow: "198.51.100.8", socksPort: "443", useIPCertificate: false, sshPort: 22) }
-        rejects { _ = try RemoteProxySettings(host: "proxy.example.com", port: "80", allow: "198.51.100.8", socksPort: nil, useIPCertificate: false, sshPort: 22) }
-        rejects { _ = try RemoteProxySettings(host: "proxy.example.com", port: "22", allow: "198.51.100.8", socksPort: nil, useIPCertificate: false, sshPort: 22) }
-        rejects { _ = try RemoteProxySettings(host: "proxy.example.com", port: "443", allow: "198.51.100.8", socksPort: nil, useIPCertificate: true, sshPort: 22) }
+        rejects { _ = try RemoteProxySettings(host: "proxy.example.com", port: "443", allow: "192.168.50.24", socksPort: "443", useIPCertificate: false, sshPort: 22) }
+        rejects { _ = try RemoteProxySettings(host: "proxy.example.com", port: "80", allow: "192.168.50.24", socksPort: nil, useIPCertificate: false, sshPort: 22) }
+        rejects { _ = try RemoteProxySettings(host: "proxy.example.com", port: "22", allow: "192.168.50.24", socksPort: nil, useIPCertificate: false, sshPort: 22) }
+        rejects { _ = try RemoteProxySettings(host: "proxy.example.com", port: "443", allow: "192.168.50.24", socksPort: nil, useIPCertificate: true, sshPort: 22) }
         rejects { _ = try RemoteSSHAddress(host: "ssh.example.com", port: "22", user: "root;id") }
 
         let ssh = try RemoteSSHAddress(host: "ssh.example.com", port: "2222", user: "ubuntu")
@@ -57,10 +57,10 @@ enum RemoteProxyTests {
         check(RemoteDeploymentStage(event: "LRL:certifying") == .configure && RemoteDeploymentStage(event: "LRL:verify") == .verify,
               "Deployment step follows server events")
         check(RemoteDeploymentStage(event: "unrelated output") == nil, "Exclude non-protocol deployment output")
-        check(RemoteProxyHealth.interpret(.init(status: 0, output: "203.0.113.18\n200\n403")) == .verified, "A verified tunnel can reach a rejecting website")
-        check(RemoteProxyHealth.interpret(.init(status: 56, output: "203.0.113.18\n403\n000")) == .init(port: true, tls: true, forwarding: false),
+        check(RemoteProxyHealth.interpret(.init(status: 0, output: "192.168.50.18\n200\n403")) == .verified, "A verified tunnel can reach a rejecting website")
+        check(RemoteProxyHealth.interpret(.init(status: 56, output: "192.168.50.18\n403\n000")) == .init(port: true, tls: true, forwarding: false),
               "A denied CONNECT can still use a valid TLS connection to the proxy")
-        check(RemoteProxyHealth.interpret(.init(status: 60, output: "203.0.113.18\n000\n000")) == .init(port: true, tls: false, forwarding: false),
+        check(RemoteProxyHealth.interpret(.init(status: 60, output: "192.168.50.18\n000\n000")) == .init(port: true, tls: false, forwarding: false),
               "A TCP connection is insufficient to verify TLS")
 
         let suite = "RemoteProxyTests." + UUID().uuidString
@@ -114,6 +114,8 @@ enum RemoteProxyTests {
         keySetup.sshLogin = RemoteSSHLogin(RemoteSSHCredentials(method: .agent))
         check(keySetup.preferredMaintenanceLogin?.method == .agent, "Maintenance can reuse the configured system SSH agent")
         check(RemoteProxySettings.suggestedIP(for: "8.8.8.8", serverAddress: "127.0.0.1") == "8.8.8.8", "Prefer the known public SSH address")
+        check(RemoteProxySettings.suggestedIP(for: "192.168.50.18", serverAddress: "192.168.50.24") == nil,
+              "Private screenshot addresses are not suggested as public certificate addresses")
         check(RemoteProxySettings.suggestedIP(for: "vps.example.com", serverAddress: "2606:4700::1111") == "2606:4700::1111",
               "Use a public address reported by the verified SSH server")
         check(RemoteProxySettings.suggestedIP(for: "127.0.0.1", serverAddress: "127.0.0.1") == nil, "Non-public SSH address needs a manually supplied certificate identity")

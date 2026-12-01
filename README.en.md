@@ -33,7 +33,7 @@
   </tr>
 </table>
 
-<sub>macOS v1.5.0 with sample connection and server data.</sub>
+<sub>macOS v1.5.0. Screenshots use sample private IP addresses. For deployment, use your server’s public IP or a domain pointing to it.</sub>
 
 <table>
   <tr><th width="50%">Remote proxy servers</th><th width="50%">GOST service management</th></tr>

@@ -33,7 +33,7 @@
   </tr>
 </table>
 
-<sub>macOS v1.5.0，连接与服务器信息均为示例数据。</sub>
+<sub>macOS v1.5.0。截图使用示例私网地址，实际部署请使用服务器公网 IP 或已解析的域名。</sub>
 
 <table>
   <tr><th width="50%">远程代理服务器列表</th><th width="50%">GOST 服务管理</th></tr>
