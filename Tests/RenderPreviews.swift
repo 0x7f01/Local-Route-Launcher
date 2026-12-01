@@ -7,8 +7,13 @@ enum RenderPreviews {
     static func main() async throws {
         let app = NSApplication.shared
         app.setActivationPolicy(.prohibited)
-        let defaults = UserDefaults(suiteName: "local.chatgpt-proxy-launcher.preview")!
-        defer { defaults.removePersistentDomain(forName: "local.chatgpt-proxy-launcher.preview") }
+        let suite = "local.chatgpt-proxy-launcher.preview.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        if CommandLine.arguments.contains("--public") {
+            try renderPublicScreenshots(defaults: defaults)
+            return
+        }
         if CommandLine.arguments.contains("--remote-proxy") {
             try renderRemoteProxy(defaults: defaults)
             return
@@ -38,6 +43,46 @@ enum RenderPreviews {
             }
         }
         print("PASS: rendered nine language options in light/dark windows and menus")
+    }
+
+    @MainActor
+    private static func renderPublicScreenshots(defaults: UserDefaults) throws {
+        let version = try String(contentsOfFile: "VERSION").trimmingCharacters(in: .whitespacesAndNewlines)
+        let ssh = try RemoteSSHAddress(host: "203.0.113.18", port: "22", user: "ubuntu")
+        let settings = try RemoteProxySettings(host: ssh.host, port: "8443", allow: "198.51.100.24/32",
+                                               socksPort: nil, useIPCertificate: true, sshPort: 22)
+        let keyPrefix: [UInt8] = [0, 0, 0, 11] + Array("ssh-ed25519".utf8) + [0, 0, 0, 32]
+        let key = try RemoteHostKey(Data(keyPrefix + Array(repeating: 1, count: 32)).base64EncodedString())
+        let server = RemoteProxyProfile(id: UUID(), name: "VPS-1", ssh: ssh, key: key, settings: settings, version: "3.3.3",
+                                        machine: .init(architecture: .amd64, vcpus: 2, memoryKiB: 1_650_000, configuredMemoryKiB: 2_097_152))
+        let checkedAt = Date(timeIntervalSince1970: 1_760_000_000)
+        for language in [AppLanguage.chinese, .english] {
+            defaults.set(language.rawValue, forKey: "interfaceLanguage")
+            let store = LauncherStore(defaults: defaults, monitor: false, previewVersion: version)
+            store.selected = .chatgpt
+            store.putRemote(server)
+            let model = store.current
+            model.setRemote(server)
+            model.running = true
+            model.checkedAt = checkedAt
+            model.proxyOK = true; model.parameterOK = true; model.connectionOK = true
+            model.proxyStatus = model.text("隧道与 TLS 连通")
+            model.parameterStatus = model.text("当前地址已传入")
+            model.connectionStatus = model.text("观察到 %@ 条连接", "4")
+            store.remoteChecks[server.id] = .init(at: checkedAt, health: .verified)
+            store.remoteVersionReads.insert(server.id)
+            for dark in [true, false] {
+                let suffix = "\(language.rawValue)-\(dark ? "dark" : "light")"
+                try render(LauncherWindow(store: store, liveChecks: false).frame(width: 866, height: 847),
+                           name: "public-window-" + suffix, dark: dark)
+            }
+            store.showingRemote = true
+            try render(LauncherWindow(store: store, liveChecks: false).frame(width: 866, height: 847),
+                       name: "public-gost-servers-" + language.rawValue, dark: true)
+            try render(LauncherWindow(store: store, remoteDialog: .manage(server.id), liveChecks: false).frame(width: 866, height: 847),
+                       name: "public-gost-manage-" + language.rawValue, dark: true)
+            store.removeRemote(server)
+        }
     }
 
     @MainActor

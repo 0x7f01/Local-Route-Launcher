@@ -20,21 +20,30 @@
 
 > 当前稳定版：[v1.5.0](https://github.com/oliver804/Local-Route-Launcher/releases/tag/v1.5.0)。新增自管服务器上的 GOST 部署与维护。
 
-## Preview
+## 预览
 
 <table>
   <tr>
-    <th width="50%">Dark</th>
-    <th width="50%">Light</th>
+    <th width="50%">深色</th>
+    <th width="50%">浅色</th>
   </tr>
   <tr>
-    <td><a href="docs/images/preview-dark.png"><img src="docs/images/preview-dark.png" alt="深色模式" width="100%"></a></td>
-    <td><a href="docs/images/preview-light.png"><img src="docs/images/preview-light.png" alt="浅色模式" width="100%"></a></td>
+    <td><a href="docs/images/macos-dark.png"><img src="docs/images/macos-dark.png" alt="深色模式" width="100%"></a></td>
+    <td><a href="docs/images/macos-light.png"><img src="docs/images/macos-light.png" alt="浅色模式" width="100%"></a></td>
   </tr>
 </table>
 
-<sub>macOS v1.4.0 界面，使用示例诊断数据渲染。应用内支持九种语言切换。</sub>
+<sub>macOS v1.5.0，连接与服务器信息均为示例数据。</sub>
 
+<table>
+  <tr><th width="50%">远程代理服务器列表</th><th width="50%">GOST 服务管理</th></tr>
+  <tr>
+    <td><a href="docs/images/gost-servers.png"><img src="docs/images/gost-servers.png" alt="远程代理服务器列表" width="100%"></a></td>
+    <td><a href="docs/images/gost-manage.png"><img src="docs/images/gost-manage.png" alt="GOST 服务管理" width="100%"></a></td>
+  </tr>
+</table>
+
+[查看 GOST 部署指南](https://oliver804.github.io/Local-Route-Launcher/gost/)
 
 <details>
 <summary><b>Windows 界面预览</b></summary>
@@ -44,7 +53,7 @@
   <tr><td><img src="docs/images/windows-dark.png" alt="Windows 深色模式" width="100%"></td><td><img src="docs/images/windows-light.png" alt="Windows 浅色模式" width="100%"></td></tr>
 </table>
 
-<sub>Windows WPF 界面预览，使用默认设置渲染，不包含账号数据。</sub>
+<sub>Windows v1.5.0，使用发布测试的默认配置。</sub>
 </details>
 
 ## 简介

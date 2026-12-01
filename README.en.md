@@ -20,7 +20,7 @@
 
 > Current stable release: [v1.5.0](https://github.com/oliver804/Local-Route-Launcher/releases/tag/v1.5.0). Deploy and manage GOST on your own server.
 
-## Preview
+## Screenshots
 
 <table>
   <tr>
@@ -28,13 +28,22 @@
     <th width="50%">Light</th>
   </tr>
   <tr>
-    <td><a href="docs/images/preview-dark.en.png"><img src="docs/images/preview-dark.en.png" alt="Dark appearance" width="100%"></a></td>
-    <td><a href="docs/images/preview-light.en.png"><img src="docs/images/preview-light.en.png" alt="Light appearance" width="100%"></a></td>
+    <td><a href="docs/images/macos-dark.en.png"><img src="docs/images/macos-dark.en.png" alt="Dark appearance" width="100%"></a></td>
+    <td><a href="docs/images/macos-light.en.png"><img src="docs/images/macos-light.en.png" alt="Light appearance" width="100%"></a></td>
   </tr>
 </table>
 
-<sub>macOS v1.4.0 interface rendered with sample diagnostic data. Nine interface languages are available in the app.</sub>
+<sub>macOS v1.5.0 with sample connection and server data.</sub>
 
+<table>
+  <tr><th width="50%">Remote proxy servers</th><th width="50%">GOST service management</th></tr>
+  <tr>
+    <td><a href="docs/images/gost-servers.en.png"><img src="docs/images/gost-servers.en.png" alt="Remote proxy servers" width="100%"></a></td>
+    <td><a href="docs/images/gost-manage.en.png"><img src="docs/images/gost-manage.en.png" alt="GOST service management" width="100%"></a></td>
+  </tr>
+</table>
+
+[Read the GOST deployment guide](https://oliver804.github.io/Local-Route-Launcher/en/gost/)
 
 <details>
 <summary><b>Windows preview</b></summary>
@@ -44,7 +53,7 @@
   <tr><td><img src="docs/images/windows-dark.en.png" alt="Windows dark appearance" width="100%"></td><td><img src="docs/images/windows-light.en.png" alt="Windows light appearance" width="100%"></td></tr>
 </table>
 
-<sub>Windows WPF interface preview rendered with default settings; no account data.</sub>
+<sub>Windows v1.5.0 with default settings from the release tests.</sub>
 </details>
 
 ## About
