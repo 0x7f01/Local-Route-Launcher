@@ -380,7 +380,6 @@ struct LauncherWindow: View {
             .frame(minWidth: 865, minHeight: 600)
             .ignoresSafeArea(.container, edges: .top)
             .background(Palette.canvas).foregroundStyle(Palette.ink).tint(Palette.accent)
-            .background(MainWindowPresence())
             .environment(\.layoutDirection, store.current.language.isRightToLeft ? .rightToLeft : .leftToRight)
     }
 
@@ -500,12 +499,7 @@ private struct MenuApplicationRow: View {
 
 struct MenuPanel: View {
     @ObservedObject var store: LauncherStore
-    @Environment(\.openWindow) private var openWindow
-    private func showMain() {
-        DockPresence.shared.prepareToShow()
-        openWindow(id: "main")
-        DockPresence.shared.activateMainWindow()
-    }
+    var showMain: () -> Void = {}
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 9) {
@@ -586,43 +580,66 @@ final class DockPresence {
     func prepareToShow() {
         if NSApp.activationPolicy() != .regular { NSApp.setActivationPolicy(.regular) }
     }
+}
 
-    func activateMainWindow() {
-        DispatchQueue.main.async { [weak self] in
-            self?.mainWindow?.makeKeyAndOrderFront(nil)
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    lazy var store = LauncherStore()
+    private(set) var mainWindow: NSWindow?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        showMainWindow()
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        showMainWindow()
+        return false
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    func showMainWindow() {
+        let window = mainWindow ?? makeMainWindow()
+        DockPresence.shared.prepareToShow()
+        if window.isMiniaturized { window.deminiaturize(nil) }
+        window.makeKeyAndOrderFront(nil)
+        if #available(macOS 14.0, *) {
+            NSApp.activate()
+        } else {
             NSApp.activate(ignoringOtherApps: true)
         }
     }
-}
 
-private struct MainWindowPresence: NSViewRepresentable {
-    func makeNSView(context: Context) -> WindowObserverView { WindowObserverView() }
-    func updateNSView(_ nsView: WindowObserverView, context: Context) {}
-
-    final class WindowObserverView: NSView {
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            if let window { DockPresence.shared.track(window) }
-        }
+    private func makeMainWindow() -> NSWindow {
+        let height = min(720, max(600, (NSScreen.main?.visibleFrame.height ?? 880) - 100))
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1070, height: height),
+                              styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+                              backing: .buffered, defer: false)
+        window.title = "Local Route Launcher"
+        window.isReleasedWhenClosed = false
+        window.isRestorable = false
+        NSApp.appearance = store.theme.appearance
+        let host = NSHostingView(rootView: LauncherWindow(store: store))
+        host.sizingOptions = []
+        window.contentView = host
+        window.contentMinSize = NSSize(width: 865, height: 600)
+        window.center()
+        _ = window.setFrameAutosaveName("main")
+        if window.setFrameUsingName("main"), window.screen == nil { window.center() }
+        mainWindow = window
+        DockPresence.shared.track(window)
+        return window
     }
-}
-
-final class AppDelegate: NSObject, NSApplicationDelegate {
-    func applicationDidFinishLaunching(_ notification: Notification) { NSApp.activate(ignoringOtherApps: true) }
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 }
 
 private struct LauncherCommands: SwiftUI.Commands {
     @ObservedObject var model: LauncherModel
+    let showMain: () -> Void
     let checkTargetUpdates: () -> Void
-    @Environment(\.openWindow) private var openWindow
     var body: some SwiftUI.Commands {
+        CommandGroup(replacing: .appSettings) {}
         CommandGroup(replacing: .newItem) {
-            Button(model.text("显示主窗口")) {
-                DockPresence.shared.prepareToShow()
-                openWindow(id: "main")
-                DockPresence.shared.activateMainWindow()
-            }.keyboardShortcut("0", modifiers: .command)
+            Button(model.text("显示主窗口"), action: showMain).keyboardShortcut("0", modifiers: .command)
             Button(TargetUpdateCopy.check(model.language), action: checkTargetUpdates)
         }
     }
@@ -630,18 +647,22 @@ private struct LauncherCommands: SwiftUI.Commands {
 
 struct LauncherApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var delegate
-    @StateObject private var store = LauncherStore()
     var body: some Scene {
-        Window("Local Route Launcher", id: "main") {
-            LauncherWindow(store: store).onAppear { NSApp.appearance = store.theme.appearance }
+        LauncherScenes(store: delegate.store, showMain: delegate.showMainWindow)
+    }
+}
+
+private struct LauncherScenes: Scene {
+    @ObservedObject var store: LauncherStore
+    let showMain: () -> Void
+
+    var body: some Scene {
+        // Keep the SwiftUI command groups. AppKit owns the single main window.
+        Settings { EmptyView() }.commands {
+            LauncherCommands(model: store.current, showMain: showMain) { Task { await store.checkTargetUpdates() } }
         }
-            .windowStyle(.hiddenTitleBar)
-            .windowResizability(.contentMinSize)
-            .defaultSize(width: 1070, height: min(720, max(600, (NSScreen.main?.visibleFrame.height ?? 880) - 100)))
-            .defaultPosition(.center)
-            .commands { LauncherCommands(model: store.current) { Task { await store.checkTargetUpdates() } } }
         MenuBarExtra {
-            MenuPanel(store: store)
+            MenuPanel(store: store, showMain: showMain)
         } label: {
             Image(systemName: BrandIdentity.menuSymbolName)
                 .accessibilityLabel(store.anyRunning ? store.current.text("Local Route Launcher：运行中") : store.current.text("Local Route Launcher：未运行"))

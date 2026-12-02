@@ -16,27 +16,24 @@ enum DockLifecycleTests {
         let app = NSApplication.shared
         let delegate = AppDelegate()
         app.delegate = delegate
-        let main = NSWindow(contentRect: NSRect(x: 100, y: 100, width: 865, height: 560),
-                            styleMask: [.titled, .closable], backing: .buffered, defer: false)
-        main.title = "Dock lifecycle test"
-        main.isReleasedWhenClosed = false
-        DockPresence.shared.track(main)
-        guard main.styleMask.contains(.resizable), main.collectionBehavior.contains(.fullScreenPrimary),
-              main.standardWindowButton(.zoomButton)?.isEnabled == true else { fatalError("Green button must support resizing and full screen") }
         let defaults = UserDefaults(suiteName: "local.route.ui-test")!
         defer { defaults.removePersistentDomain(forName: "local.route.ui-test"); app.appearance = nil }
         let store = LauncherStore(defaults: defaults, monitor: false, previewVersion: try String(contentsOfFile: "VERSION").trimmingCharacters(in: .whitespacesAndNewlines))
+        delegate.store = store
+        guard delegate.mainWindow == nil else { fatalError("The app must start without a pre-created window") }
+        delegate.applicationDidFinishLaunching(Notification(name: NSApplication.didFinishLaunchingNotification, object: app))
+        guard let main = delegate.mainWindow, main.isVisible, let host = main.contentView else {
+            fatalError("Startup must create and show the main window")
+        }
+        guard main.styleMask.contains(.resizable), main.collectionBehavior.contains(.fullScreenPrimary),
+              main.standardWindowButton(.zoomButton)?.isEnabled == true else { fatalError("Green button must support resizing and full screen") }
         store.theme = .dark
         guard app.appearance?.name == .darkAqua else { fatalError("Dark preference did not reach native windows") }
         store.theme = .light
         guard app.appearance?.name == .aqua else { fatalError("Light preference did not reach native windows") }
         store.theme = .system
         guard app.appearance == nil else { fatalError("System appearance remains overridden") }
-        let host = NSHostingView(rootView: LauncherWindow(store: store))
-        main.contentView = host
         main.setContentSize(NSSize(width: 1024, height: 840))
-        main.makeKeyAndOrderFront(nil)
-        app.activate(ignoringOtherApps: true)
         try await Task.sleep(nanoseconds: 500_000_000)
         guard app.activationPolicy() == .regular else { fatalError("Main window must show Dock icon") }
 
@@ -86,10 +83,13 @@ enum DockLifecycleTests {
         main.close()
         try await Task.sleep(nanoseconds: 200_000_000)
         guard app.activationPolicy() == .accessory else { fatalError("Closing main window must hide Dock icon") }
-        DockPresence.shared.prepareToShow()
-        DockPresence.shared.activateMainWindow()
+        let shouldUseDefault = delegate.applicationShouldHandleReopen(app, hasVisibleWindows: false)
         try await Task.sleep(nanoseconds: 200_000_000)
-        guard app.activationPolicy() == .regular, main.isVisible else { fatalError("Reopening must restore window and Dock icon") }
+        guard !shouldUseDefault, app.activationPolicy() == .regular, main.isVisible, delegate.mainWindow === main else {
+            fatalError("Reopening must restore the existing window and Dock icon")
+        }
+        _ = delegate.applicationShouldHandleReopen(app, hasVisibleWindows: true)
+        guard app.windows.filter({ $0.title == main.title }).count == 1 else { fatalError("Reopening must not create duplicate windows") }
         main.close()
         try await Task.sleep(nanoseconds: 200_000_000)
         guard app.activationPolicy() == .accessory else { fatalError("Repeated close must remain supported") }
