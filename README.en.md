@@ -2,7 +2,7 @@
 <p align="center">Per-app proxy settings for macOS and Windows</p>
 
 <p align="center">
-  <a href="https://github.com/oliver804/Local-Route-Launcher/releases/tag/v1.5.0"><img src="https://img.shields.io/badge/version-1.5.0-168570" alt="Version 1.5.0"></a>
+  <a href="https://github.com/oliver804/Local-Route-Launcher/releases/tag/v1.5.1"><img src="https://img.shields.io/badge/version-1.5.1-168570" alt="Version 1.5.1"></a>
   <img src="https://img.shields.io/badge/macOS-13%2B-333333" alt="macOS 13+">
   <img src="https://img.shields.io/badge/macOS-arm64_%7C_x86__64-333333" alt="Apple Silicon and Intel">
   <img src="https://img.shields.io/badge/Windows-10%2F11_x64-0078D4" alt="Windows 10 / 11 x64">
@@ -11,14 +11,14 @@
 <p align="center">
   <a href="README.md">简体中文</a> · <b>English</b><br>
   <a href="https://oliver804.github.io/Local-Route-Launcher/en/">Website</a> ·
-  <a href="https://github.com/oliver804/Local-Route-Launcher/releases/tag/v1.5.0">Download</a> ·
+  <a href="https://github.com/oliver804/Local-Route-Launcher/releases/tag/v1.5.1">Download</a> ·
   <a href="https://github.com/oliver804/Local-Route-Launcher/releases">Release history</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#faq">FAQ</a> ·
   <a href="https://github.com/oliver804/Local-Route-Launcher/issues">Report an issue</a>
 </p>
 
-> Current stable release: [v1.5.0](https://github.com/oliver804/Local-Route-Launcher/releases/tag/v1.5.0). Deploy and manage GOST on your own server.
+> Current stable release: [v1.5.1](https://github.com/oliver804/Local-Route-Launcher/releases/tag/v1.5.1). Improves main window startup and reopening on macOS.
 
 ## Screenshots
 
@@ -80,13 +80,13 @@ Interface languages: English, Simplified Chinese, Traditional Chinese, Russian, 
 
 | Version | Requirements | Download |
 | --- | --- | --- |
-| **v1.5.0** | Apple Silicon · macOS 13+ | [Download DMG](https://github.com/oliver804/Local-Route-Launcher/releases/download/v1.5.0/Local-Route-Launcher-1.5.0-arm64.dmg) |
-| **v1.5.0** | Intel · x86_64 · macOS 13+ | [Download DMG](https://github.com/oliver804/Local-Route-Launcher/releases/download/v1.5.0/Local-Route-Launcher-1.5.0-x86_64.dmg) |
-| **v1.5.0** | Windows 10 1809+ / Windows 11 · x64 | [Download EXE installer](https://github.com/oliver804/Local-Route-Launcher/releases/download/v1.5.0/Local-Route-Launcher-1.5.0-windows-x64-setup.exe) |
+| **v1.5.1** | Apple Silicon · macOS 13+ | [Download DMG](https://github.com/oliver804/Local-Route-Launcher/releases/download/v1.5.1/Local-Route-Launcher-1.5.1-arm64.dmg) |
+| **v1.5.1** | Intel · x86_64 · macOS 13+ | [Download DMG](https://github.com/oliver804/Local-Route-Launcher/releases/download/v1.5.1/Local-Route-Launcher-1.5.1-x86_64.dmg) |
+| **v1.5.1** | Windows 10 1809+ / Windows 11 · x64 | [Download EXE installer](https://github.com/oliver804/Local-Route-Launcher/releases/download/v1.5.1/Local-Route-Launcher-1.5.1-windows-x64-setup.exe) |
 
 Check Apple menu → **About This Mac**: choose **arm64** for Apple M-series chips or **x86_64** for Intel processors. Both installers require macOS 13+.
 
-Open the DMG and drag **Local Route Launcher** to **Applications**. The [release page](https://github.com/oliver804/Local-Route-Launcher/releases/tag/v1.5.0) also provides a source archive and SHA-256 checksums.
+Open the DMG and drag **Local Route Launcher** to **Applications**. The [release page](https://github.com/oliver804/Local-Route-Launcher/releases/tag/v1.5.1) also provides a source archive and SHA-256 checksums.
 
 > Detectable **Electron versions of ChatGPT, Antigravity App and Antigravity IDE** are supported. Intel Macs need an Intel or Universal build of the target app; this launcher cannot run an Apple-Silicon-only app on Intel. Older native versions and Windows ARM64 remain unsupported. Restricted Microsoft Store packages may not allow direct launch.
 
@@ -173,7 +173,7 @@ make dmg         # Create DMG, source ZIP, and checksums
 make verify      # Validate the package, signature, and icon
 ```
 
-The app is written to `build/release/<architecture>/`, and release files to `dist/1.5.0/`. [`VERSION`](VERSION) is the single build-version source.
+The app is written to `build/release/<architecture>/`, and release files to `dist/1.5.1/`. [`VERSION`](VERSION) is the single build-version source.
 
 `make integration` and `make ui` require a logged-in macOS graphical session and only operate dedicated test apps and windows. `make previews` renders previews using sample data.
 
@@ -185,7 +185,7 @@ The default build targets the host architecture. Use `MACOS_ARCH=x86_64 make dmg
 ./scripts/build-windows.ps1 -Test
 ```
 
-The installer is written to `dist/1.5.0/`. Tests use an isolated fixture, not a real ChatGPT account.
+The installer is written to `dist/1.5.1/`. Tests use an isolated fixture, not a real ChatGPT account.
 
 [Issues](https://github.com/oliver804/Local-Route-Launcher/issues) and PRs are welcome. See [Contributing](CONTRIBUTING.md), [Architecture](docs/ARCHITECTURE.en.md), and [Releasing](docs/RELEASING.en.md) for development details.
 

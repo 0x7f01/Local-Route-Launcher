@@ -1,5 +1,10 @@
 # Changelog / 更新日志
 
+## 1.5.1 — 2026-12-02
+
+- Improve main window startup and reopening on macOS (#8).
+- 改善 macOS 主窗口的启动与恢复（#8）。
+
 ## 1.5.0
 
 - Deploy and manage GOST over SSH on an Ubuntu server you manage. Assign its HTTPS proxy to individual apps.

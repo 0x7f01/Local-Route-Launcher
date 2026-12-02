@@ -62,7 +62,7 @@
     "macOS 13 or later (Apple Silicon or Intel)",
     "Windows 10 1809+ / Windows 11 (x64)"
   ],
-  "softwareVersion": "1.5.0",
+  "softwareVersion": "1.5.1",
   "inLanguage": [
     "zh-CN", "en", "zh-TW", "ru", "fa", "be", "es", "ar", "pt"
   ],
@@ -73,9 +73,9 @@
     "name": "Oliver"
   },
   "downloadUrl": [
-    "https://github.com/oliver804/Local-Route-Launcher/releases/download/v1.5.0/Local-Route-Launcher-1.5.0-arm64.dmg",
-    "https://github.com/oliver804/Local-Route-Launcher/releases/download/v1.5.0/Local-Route-Launcher-1.5.0-x86_64.dmg",
-    "https://github.com/oliver804/Local-Route-Launcher/releases/download/v1.5.0/Local-Route-Launcher-1.5.0-windows-x64-setup.exe"
+    "https://github.com/oliver804/Local-Route-Launcher/releases/download/v1.5.1/Local-Route-Launcher-1.5.1-arm64.dmg",
+    "https://github.com/oliver804/Local-Route-Launcher/releases/download/v1.5.1/Local-Route-Launcher-1.5.1-x86_64.dmg",
+    "https://github.com/oliver804/Local-Route-Launcher/releases/download/v1.5.1/Local-Route-Launcher-1.5.1-windows-x64-setup.exe"
   ],
   "image": "https://oliver804.github.io/Local-Route-Launcher/assets/icon.png",
   "screenshot": [
@@ -99,7 +99,7 @@
     "代理连通性、启动参数与 TCP 连接检查"
   ],
   "softwareRequirements": "需要已安装的兼容 Electron 版 ChatGPT、Antigravity App 或 Antigravity IDE，以及可用的代理端点。部署 GOST 需自管 Ubuntu 24.04 LTS 服务器。Windows 安装包内置 .NET 运行环境。",
-  "releaseNotes": "https://github.com/oliver804/Local-Route-Launcher/releases/tag/v1.5.0"
+  "releaseNotes": "https://github.com/oliver804/Local-Route-Launcher/releases/tag/v1.5.1"
 }
   </script>
 </head>
@@ -112,18 +112,18 @@
   <main id="main">
     <section class="hero wrap" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <a class="release-tag" href="https://github.com/oliver804/Local-Route-Launcher/releases/tag/v1.5.0"><span>v1.5.0</span> 查看更新 <span aria-hidden="true">↗</span></a>
+        <a class="release-tag" href="https://github.com/oliver804/Local-Route-Launcher/releases/tag/v1.5.1"><span>v1.5.1</span> 查看更新 <span aria-hidden="true">↗</span></a>
         <h1 id="hero-title">按应用配置代理<br><em>支持自建 GOST</em></h1>
         <p class="hero-description">为每个兼容应用保存独立的代理配置。可使用现有代理，也可在自己管理的服务器上部署 GOST。</p>
         <div class="download-picker" id="download" data-download-picker>
           <div class="download-tabs" role="group" aria-label="选择下载系统"><button type="button" data-platform="mac" aria-pressed="true">macOS</button><button type="button" data-platform="windows" aria-pressed="false">Windows</button></div>
           <div class="download-control"><div class="download-split">
-            <a class="download-main" data-mac-download href="https://github.com/oliver804/Local-Route-Launcher/releases/download/v1.5.0/Local-Route-Launcher-1.5.0-arm64.dmg" aria-label="下载 macOS Apple Silicon 版本"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 16v4h14v-4"/></svg>下载</a>
-            <a class="download-main download-windows" data-windows-download href="https://github.com/oliver804/Local-Route-Launcher/releases/download/v1.5.0/Local-Route-Launcher-1.5.0-windows-x64-setup.exe" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 16v4h14v-4"/></svg>下载 Windows 版 · x64</a>
+            <a class="download-main" data-mac-download href="https://github.com/oliver804/Local-Route-Launcher/releases/download/v1.5.1/Local-Route-Launcher-1.5.1-arm64.dmg" aria-label="下载 macOS Apple Silicon 版本"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 16v4h14v-4"/></svg>下载</a>
+            <a class="download-main download-windows" data-windows-download href="https://github.com/oliver804/Local-Route-Launcher/releases/download/v1.5.1/Local-Route-Launcher-1.5.1-windows-x64-setup.exe" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M5 16v4h14v-4"/></svg>下载 Windows 版 · x64</a>
             <button class="download-variant" type="button" aria-label="选择 macOS 芯片版本" aria-expanded="false" aria-controls="download-options"><span data-variant-label>.dmg · Apple Silicon</span><span class="chevron" aria-hidden="true">⌄</span></button>
           </div><div class="download-options" id="download-options" hidden>
-            <a href="https://github.com/oliver804/Local-Route-Launcher/releases/download/v1.5.0/Local-Route-Launcher-1.5.0-arm64.dmg" data-variant="arm64" aria-current="true">.dmg (Apple Silicon)<span aria-hidden="true">✓</span></a>
-            <a href="https://github.com/oliver804/Local-Route-Launcher/releases/download/v1.5.0/Local-Route-Launcher-1.5.0-x86_64.dmg" data-variant="intel">.dmg (Intel)<span aria-hidden="true"></span></a>
+            <a href="https://github.com/oliver804/Local-Route-Launcher/releases/download/v1.5.1/Local-Route-Launcher-1.5.1-arm64.dmg" data-variant="arm64" aria-current="true">.dmg (Apple Silicon)<span aria-hidden="true">✓</span></a>
+            <a href="https://github.com/oliver804/Local-Route-Launcher/releases/download/v1.5.1/Local-Route-Launcher-1.5.1-x86_64.dmg" data-variant="intel">.dmg (Intel)<span aria-hidden="true"></span></a>
           </div></div>
           <p class="download-meta"><span data-platform-requirements>macOS 13+ · Apple Silicon</span><span aria-hidden="true">·</span><a href="https://github.com/oliver804/Local-Route-Launcher">查看源码 ↗</a></p>
         </div>
