@@ -63,3 +63,15 @@ WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
 ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
+
+
+## SSH and remote proxy components
+
+Windows remote administration uses SSH.NET and its Bouncy Castle cryptography dependency.
+The following copyright notices apply to the MIT permission and warranty terms reproduced above.
+
+- SSH.NET. Copyright (c) Renci, Oleg Kapeljushnik, Gert Driesen and contributors. https://github.com/sshnet/SSH.NET/blob/develop/LICENSE
+- Bouncy Castle. Copyright (c) 2000 - 2026 The Legion of the Bouncy Castle Inc. https://www.bouncycastle.org/licence.html
+
+Remote deployment downloads checksum-verified GOST from the upstream project to the selected server.
+GOST retains its upstream MIT license. https://github.com/go-gost/gost

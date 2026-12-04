@@ -9,6 +9,9 @@ ROOT_FILES = {
 }
 # Only reviewed documentation and brand images are included in source exports.
 DOCUMENTATION_IMAGES = {'docs/images/ui-menu-dark.png', 'docs/images/preview-dark.png', 'docs/images/preview-light.png', 'site/assets/icon.png', 'docs/images/preview-dark.en.png', 'docs/images/preview-light.en.png', 'docs/images/windows-dark.png', 'docs/images/windows-light.png', 'docs/images/windows-dark.en.png', 'docs/images/windows-light.en.png'}
+DOCUMENTATION_IMAGES.update(f'docs/images/{name}{locale}.png'
+                            for name in ('macos-dark', 'macos-light', 'gost-servers', 'gost-manage')
+                            for locale in ('', '.en'))
 SOURCE_DIRS = {'.github', 'Sources', 'Tests', 'Resources', 'scripts', 'docs', 'site', 'Windows'}
 EXTENSIONS = {'.swift', '.py', '.sh', '.md', '.txt', '.plist', '.html', '.yml', '.yaml', '.css', '.js', '.cs', '.csproj', '.manifest', '.ps1', '.iss'}
 

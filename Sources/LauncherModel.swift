@@ -35,6 +35,8 @@ final class LauncherModel: ObservableObject {
     @Published private(set) var language: AppLanguage
     @Published private(set) var followsSystem: Bool
     @Published private(set) var launchedEndpoint: ProxyEndpoint?
+    @Published private(set) var remoteProfile: RemoteProxyProfile?
+    private var remoteProfileID: UUID?
     @Published var host: String { didSet { if host != oldValue { clearDiagnostics() } } }
     @Published var port: String { didSet { if port != oldValue { clearDiagnostics() } } }
     @Published var appPath: String
@@ -61,7 +63,7 @@ final class LauncherModel: ObservableObject {
     private var lastProbe: ProxyProbe?
     private var statusTimer: Timer?
 
-    init(defaults: UserDefaults = .standard, monitor: Bool = true, previewVersion: String? = nil, kind: ApplicationKind = .chatgpt) {
+    init(defaults: UserDefaults = .standard, monitor: Bool = true, previewVersion: String? = nil, kind: ApplicationKind = .chatgpt, remoteProfiles: [RemoteProxyProfile] = []) {
         self.kind = kind
         followsSystem = defaults.string(forKey: "interfaceLanguage") == nil || defaults.string(forKey: "interfaceLanguage") == "system"
         self.previewVersion = previewVersion
@@ -70,6 +72,8 @@ final class LauncherModel: ObservableObject {
         host = defaults.string(forKey: kind.key("proxyHost")) ?? "127.0.0.1"
         port = defaults.string(forKey: kind.key("proxyPort")) ?? "7890"
         appPath = defaults.string(forKey: kind.key("targetPath")) ?? kind.defaultPath
+        remoteProfileID = defaults.string(forKey: kind.key("remoteProxyID")).flatMap(UUID.init(uuidString:))
+        remoteProfile = remoteProfiles.first { $0.id == remoteProfileID }
         clearDiagnostics()
         message = text("保持你有权使用的本地代理运行，再启动兼容应用。")
         updateRunning()
@@ -97,7 +101,7 @@ final class LauncherModel: ObservableObject {
         defaults.set(value.rawValue, forKey: "interfaceLanguage")
         clearDiagnostics()
         if let snapshot = previousSnapshot, let probe = previousProbe, let date = previousDate,
-           let endpoint = try? ProxyEndpoint(host: host, port: port) {
+           let endpoint = try? effectiveEndpoint() {
             apply(snapshot: snapshot, probe: probe.localized(in: language, kind: kind), endpoint: endpoint, at: date)
         }
         message = text("语言已切换，网络设置保持不变。")
@@ -114,7 +118,42 @@ final class LauncherModel: ObservableObject {
     deinit { statusTimer?.invalidate() }
 
     var version: String { (try? TargetApplication(path: appPath, language: language, kind: kind).version) ?? text("未找到兼容应用") }
-    var endpointLabel: String { (running ? launchedEndpoint?.authority : nil) ?? (try? ProxyEndpoint(host: host, port: port).authority) ?? text("请检查代理设置") }
+    private var routeEndpoint: ProxyEndpoint? { (running ? launchedEndpoint : nil) ?? (try? effectiveEndpoint()) }
+    var endpointLabel: String { routeEndpoint?.displayAddress ?? text("请检查代理设置") }
+    var proxyChangeNeedsRestart: Bool {
+        guard running, let launchedEndpoint, let saved = try? effectiveEndpoint() else { return false }
+        return launchedEndpoint != saved
+    }
+    var isHTTPSRoute: Bool { routeEndpoint?.scheme == .https }
+    var remoteSelection: UUID? { remoteProfileID }
+
+    private func effectiveEndpoint() throws -> ProxyEndpoint {
+        if let remoteProfile { return remoteProfile.settings.endpoint }
+        if remoteProfileID != nil { throw LauncherError("请检查代理设置") }
+        return try ProxyEndpoint(host: host, port: port)
+    }
+
+    func setRemote(_ profile: RemoteProxyProfile?) {
+        guard !busy else { return }
+        remoteProfile = profile
+        remoteProfileID = profile?.id
+        defaults.set(profile?.id.uuidString, forKey: kind.key("remoteProxyID"))
+        clearDiagnostics()
+    }
+
+    func updateRemote(_ profile: RemoteProxyProfile) {
+        guard remoteProfileID == profile.id else { return }
+        if remoteProfile?.settings != profile.settings { clearDiagnostics() }
+        remoteProfile = profile
+    }
+
+    func remoteWasUninstalled(_ id: UUID) {
+        guard remoteProfileID == id else { return }
+        // Keep the selected ID so launch cannot silently switch to the saved manual proxy.
+        remoteProfile = nil
+        clearDiagnostics()
+        notify(RemoteCopy.text(language, "远程代理已卸载，请重新选择代理。", "The remote proxy was removed. Choose another proxy."), error: true)
+    }
     var launcherVersion: String { previewVersion ?? Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev" }
 
     func updateRunning() {
@@ -145,12 +184,23 @@ final class LauncherModel: ObservableObject {
 
     @discardableResult
     private func persist() throws -> ProxyEndpoint {
-        let endpoint = try ProxyEndpoint(host: host, port: port)
-        host = endpoint.host; port = String(endpoint.port)
-        defaults.set(host, forKey: kind.key("proxyHost"))
-        defaults.set(port, forKey: kind.key("proxyPort"))
+        let endpoint = try effectiveEndpoint()
+        if remoteProfile == nil {
+            host = endpoint.host; port = String(endpoint.port)
+            defaults.set(host, forKey: kind.key("proxyHost"))
+            defaults.set(port, forKey: kind.key("proxyPort"))
+        }
         defaults.set(appPath, forKey: kind.key("targetPath"))
         return endpoint
+    }
+
+    func save(source: RemoteProxyProfile?, selected: UUID?) {
+        do {
+            if selected != nil && source == nil { throw LauncherError("请检查代理设置") }
+            if source == nil { _ = try ProxyEndpoint(host: host, port: port) }
+            if remoteProfileID != selected { setRemote(source) }
+            save()
+        } catch { notify(L10n.error(error, language: language), error: true) }
     }
 
     func save() {
@@ -235,7 +285,7 @@ final class LauncherModel: ObservableObject {
         proxyStatus = probe.usable ? text("隧道与 TLS 连通") : text("连接未通过")
         parameterOK = snapshot.configured
         parameterStatus = snapshot.mainPIDs.isEmpty ? text("ChatGPT 未运行") : (snapshot.configured ? text("当前地址已传入") : text("未确认 / 需重启"))
-        let count = snapshot.connections.filter { endpoint.matches(remote: $0.remote) }.count
+        let count = snapshot.connections.filter { snapshot.matches($0, endpoint: endpoint) }.count
         let backendCount = snapshot.backendConnectionCount(endpoint: endpoint)
         backendOK = backendCount > 0
         if kind == .kiroCrew {
@@ -252,7 +302,7 @@ final class LauncherModel: ObservableObject {
     func refresh() {
         guard !busy else { return }
         do {
-            let endpoint = try ProxyEndpoint(host: host, port: port)
+            let endpoint = try effectiveEndpoint()
             let target = try TargetApplication(path: appPath, language: language, kind: kind)
             busy = true
             notify(text("正在检查代理、启动参数和应用连接…"))
@@ -293,6 +343,69 @@ enum AppTheme: String, CaseIterable, Identifiable {
 @MainActor
 final class LauncherStore: ObservableObject {
     let updates: UpdateModel
+    @Published private(set) var remoteProfiles: [RemoteProxyProfile]
+    @Published var showingRemote = false
+    struct RemoteCheck {
+        let at: Date
+        let health: RemoteProxyHealth
+        var stopped = false
+        var uncertain = false
+    }
+    @Published var remoteChecks: [UUID: RemoteCheck] = [:]
+    @Published var remoteNotice: String?
+    @Published var remoteGostChecks: [UUID: RemoteGostCheck] = [:]
+    @Published var remoteOperations: [UUID: RemoteOperationResult] = [:]
+    @Published var remoteVersionReads: Set<UUID> = []
+    private var checkingGost = false
+
+    func putRemote(_ profile: RemoteProxyProfile) {
+        if let index = remoteProfiles.firstIndex(where: { $0.id == profile.id }) {
+            let previous = remoteProfiles[index]
+            if previous.version != profile.version || previous.key != profile.key || previous.machine?.architecture != profile.machine?.architecture {
+                remoteGostChecks.removeValue(forKey: profile.id)
+            }
+            remoteProfiles[index] = profile
+        }
+        else { remoteProfiles.append(profile) }
+        saveRemoteProfiles()
+        for model in models.values { model.updateRemote(profile) }
+    }
+
+    func recordRemoteObservation(_ reply: RemoteProxyReply, health: RemoteProxyHealth, in profile: inout RemoteProxyProfile) {
+        if let machine = reply.machine { profile.machine = machine }
+        if let version = reply.version, !reply.events.contains("pending") {
+            profile.version = version
+            remoteVersionReads.insert(profile.id)
+        } else {
+            remoteVersionReads.remove(profile.id)
+            remoteGostChecks.removeValue(forKey: profile.id)
+        }
+        putRemote(profile)
+        remoteChecks[profile.id] = .init(at: Date(), health: health, stopped: reply.statusKnown && reply.events.contains("stopped"),
+                                         uncertain: !reply.statusKnown)
+    }
+
+    func remoteUsers(_ profile: RemoteProxyProfile) -> [ApplicationKind] {
+        ApplicationKind.allCases.filter { kind in
+            guard let model = models[kind] else { return false }
+            return model.remoteSelection == profile.id ||
+                (model.running && model.launchedEndpoint == profile.settings.endpoint)
+        }
+    }
+
+    func removeRemote(_ profile: RemoteProxyProfile) {
+        remoteProfiles.removeAll { $0.id == profile.id }
+        remoteChecks.removeValue(forKey: profile.id)
+        remoteGostChecks.removeValue(forKey: profile.id)
+        remoteOperations.removeValue(forKey: profile.id)
+        remoteVersionReads.remove(profile.id)
+        saveRemoteProfiles()
+        for model in models.values { model.remoteWasUninstalled(profile.id) }
+    }
+
+    private func saveRemoteProfiles() {
+        if let encoded = try? JSONEncoder().encode(remoteProfiles) { defaults.set(encoded, forKey: "remoteProxies") }
+    }
     @Published private var targetVersions: [ApplicationKind: String] = [:]
     private var checkedChatGPTPath: String?
     private var checkingTargets = false
@@ -317,8 +430,26 @@ final class LauncherStore: ObservableObject {
         guard !updates.checking, !checkingTargets else { return }
         lastAutomaticCheck = now
         async let launcher = updates.check()
+        async let gost: Void = checkGostReleases()
         await checkTargetUpdates()
         _ = await launcher
+        await gost
+    }
+
+    private func checkGostReleases() async {
+        guard !checkingGost, !remoteProfiles.isEmpty else { return }
+        checkingGost = true
+        defer { checkingGost = false }
+        let started = Date(), snapshot = remoteProfiles
+        let policy = RemoteGostPolicy.bundled
+        let release = try? await RemoteGostRelease.fetch()
+        for profile in snapshot where profile.machine != nil && remoteProfiles.contains(profile) {
+            guard remoteChecks[profile.id]?.uncertain != true,
+                  remoteGostChecks[profile.id].map({ $0.date < started }) ?? true else { continue }
+            let outcome = release?.outcome(installed: profile.version, machine: profile.machine, policy: policy) ?? .failed
+            // A background check uses the last observed inventory and never opens an SSH session.
+            remoteGostChecks[profile.id] = .init(date: started, outcome: outcome)
+        }
     }
 
     func checkTargetUpdates() async {
@@ -350,12 +481,14 @@ final class LauncherStore: ObservableObject {
 
     init(defaults: UserDefaults = .standard, monitor: Bool = true, previewVersion: String? = nil) {
         self.defaults = defaults
+        let saved = defaults.data(forKey: "remoteProxies").flatMap { try? JSONDecoder().decode([RemoteProxyProfile].self, from: $0) } ?? []
+        remoteProfiles = saved
         allowsTargetChecks = monitor && previewVersion == nil
         updates = UpdateModel(defaults: defaults, version: previewVersion ?? Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.4.0")
         theme = AppTheme(rawValue: defaults.string(forKey: "interfaceTheme") ?? "") ?? .system
         selected = ApplicationKind(rawValue: defaults.string(forKey: "selectedApplication") ?? "") ?? .chatgpt
         models = Dictionary(uniqueKeysWithValues: ApplicationKind.allCases.map {
-            ($0, LauncherModel(defaults: defaults, monitor: monitor, previewVersion: previewVersion, kind: $0))
+            ($0, LauncherModel(defaults: defaults, monitor: monitor, previewVersion: previewVersion, kind: $0, remoteProfiles: saved))
         })
         updates.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &subscriptions)
         if allowsTargetChecks {

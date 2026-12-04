@@ -17,6 +17,14 @@ PATTERNS = {
 }
 EMAIL = re.compile(rb'[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b')
 APPROVED_EMAIL = b'oliver804x@gmail.com'
+# Exact private addresses used by offline tests and screenshot fixtures.
+EXAMPLE_IP_HOSTS = {
+    'Tests/RenderPreviews.swift': (18, 24),
+    'Tests/RemoteProxyTests.swift': (16, 18, 24),
+    'Tests/gost_deploy_test.py': (16, 24, 42),
+    'Windows/Tests/Program.cs': (24,),
+}
+APPROVED_EXAMPLE_IPS = {file: {b'192.168.50.%d' % host for host in hosts} for file, hosts in EXAMPLE_IP_HOSTS.items()}
 
 
 def inspect(paths, root):
@@ -28,7 +36,12 @@ def inspect(paths, root):
         data = path.read_bytes()
         label = str(path.relative_to(root))
         for name, pattern in PATTERNS.items():
-            if pattern.search(data):
+            checked = data
+            if name == 'private IPv4' and label in {'Resources/gost-deploy.sh', 'Contents/Resources/gost-deploy.sh'}:
+                # These RFC 1918 network prefixes appear only in the outbound deny rule.
+                checked = re.sub(rb'\b(?:10\.0\.0\.0/8|172\.16\.0\.0/12|192\.168\.0\.0/16)(?=[, }])', b'', data)
+            approved = APPROVED_EXAMPLE_IPS.get(label, ()) if name == 'private IPv4' else ()
+            if any(match[0] not in approved for match in pattern.finditer(checked)):
                 failures.append((label, name))
         if any(match != APPROVED_EMAIL for match in EMAIL.findall(data)):
             failures.append((label, 'unapproved email address'))

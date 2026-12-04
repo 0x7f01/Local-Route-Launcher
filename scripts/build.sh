@@ -26,7 +26,7 @@ info = plistlib.loads(Path('Resources/Info.plist').read_bytes())
 info.update(CFBundleShortVersionString=version, CFBundleVersion=version)
 (app / 'Contents/Info.plist').write_bytes(plistlib.dumps(info, sort_keys=False))
 PY
-cp Resources/Credits.html LICENSE THIRD_PARTY_NOTICES.md "$APP_PATH/Contents/Resources/"
+cp Resources/gost-deploy.sh Resources/Credits.html LICENSE THIRD_PARTY_NOTICES.md "$APP_PATH/Contents/Resources/"
 ICON_FILE="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIconFile' "$APP_PATH/Contents/Info.plist")"
 if [[ -n "${PREBUILT_ICON_PATH:-}" ]]; then
   # CI renders this architecture-independent artwork once on its GPU-capable

@@ -9,4 +9,4 @@ public sealed record TargetApp(string Id, string Name, string Folder, string Exe
     ];
     public static TargetApp Get(string id) => All.FirstOrDefault(a => a.Id == id) ?? throw new InvalidDataException("InvalidSettings");
 }
-public sealed record AppProfile(string Host = "127.0.0.1", string Port = "7890", string ApplicationPath = "");
+public sealed record AppProfile(string Host = "127.0.0.1", string Port = "7890", string ApplicationPath = "", Guid? RemoteProxyId = null);

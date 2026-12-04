@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-EKDF5J9PFF"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-EKDF5J9PFF');
+  </script>
+  <!-- Microsoft Clarity -->
+  <script type="text/javascript" id="clarity-tracking">
+    (function(c,l,a,r,i,t,y){
+      c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+      t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+      y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+    })(window, document, "clarity", "script", "z5pd48bgrz");
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="google-site-verification" content="8eRDF6N91aW9TyLi74Nr5WRXzjcHKN9oCjXirlSPpRA">
+  <meta name="msvalidate.01" content="65FC2BE70902B9C77D71057AD7075020">
+  <meta name="baidu-site-verification" content="codeva-K3lErbCF7Q" />
+  <meta name="sogou_site_verification" content="Wid5BHwv2Q" />
+  <meta name="theme-color" content="#f7faf8">
+  <title>在 Ubuntu 部署 GOST HTTPS 代理 | Local Route Launcher</title>
+  <meta name="description" content="用 Local Route Launcher 通过 SSH 在自管 Ubuntu 24.04 LTS 服务器部署 GOST HTTPS 代理，并在 macOS 或 Windows 上分配给需要的应用。">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <link rel="canonical" href="https://oliver804.github.io/Local-Route-Launcher/gost/">
+  <link rel="alternate" hreflang="zh-CN" href="https://oliver804.github.io/Local-Route-Launcher/gost/">
+  <link rel="alternate" hreflang="en" href="https://oliver804.github.io/Local-Route-Launcher/en/gost/">
+  <link rel="alternate" hreflang="x-default" href="https://oliver804.github.io/Local-Route-Launcher/gost/">
+  <link rel="icon" type="image/png" href="../assets/icon.png">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="sitemap" type="application/xml" href="../sitemap.xml">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Local Route Launcher">
+  <meta property="og:title" content="在 Ubuntu 部署 GOST HTTPS 代理 | Local Route Launcher">
+  <meta property="og:description" content="用 Local Route Launcher 通过 SSH 在自管 Ubuntu 24.04 LTS 服务器部署 GOST HTTPS 代理，并在 macOS 或 Windows 上分配给需要的应用。">
+  <meta property="og:url" content="https://oliver804.github.io/Local-Route-Launcher/gost/">
+  <meta property="og:image" content="https://oliver804.github.io/Local-Route-Launcher/assets/gost-servers.png">
+  <meta property="og:image:width" content="866">
+  <meta property="og:image:height" content="847">
+  <meta property="og:image:alt" content="远程代理服务器列表，显示 GOST HTTPS 入口、已分配应用和服务状态">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://oliver804.github.io/Local-Route-Launcher/assets/gost-servers.png">
+  <meta name="twitter:image:alt" content="远程代理服务器列表，显示 GOST HTTPS 入口、已分配应用和服务状态">
+  <script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  "url": "https://oliver804.github.io/Local-Route-Launcher/gost/",
+  "name": "在 Ubuntu 部署 GOST HTTPS 代理 | Local Route Launcher",
+  "description": "用 Local Route Launcher 通过 SSH 在自管 Ubuntu 24.04 LTS 服务器部署 GOST HTTPS 代理，并在 macOS 或 Windows 上分配给需要的应用。",
+  "inLanguage": "zh-CN",
+  "image": "https://oliver804.github.io/Local-Route-Launcher/assets/gost-servers.png",
+  "isPartOf": {
+    "@type": "WebSite",
+    "name": "Local Route Launcher",
+    "url": "https://oliver804.github.io/Local-Route-Launcher/"
+  }
+}</script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到正文</a>
+  <header class="header wrap">
+    <a class="brand" href="../"><img src="../assets/icon.png" width="42" height="42" alt=""><span>Local Route <b>Launcher</b></span></a>
+    <nav><a href="../">首页</a><a href="../en/gost/" hreflang="en" lang="en" class="language">English <span aria-hidden="true">↗</span></a><a href="https://github.com/oliver804/Local-Route-Launcher" class="nav-github">GitHub <span aria-hidden="true">↗</span></a></nav>
+  </header>
+  <main id="main" class="article-page wrap">
+    <h1>在 Ubuntu 上部署 GOST HTTPS 代理</h1>
+    <p class="article-lead">使用 macOS 或 Windows 版 Local Route Launcher，通过 SSH 在你管理的服务器上部署 GOST，再把代理分配给各个应用。</p>
+    <div class="article-actions"><a class="button primary" href="../#download">下载启动器</a></div>
+    <figure class="gost-guide-preview">
+      <a href="../assets/gost-servers.png"><img src="../assets/gost-servers.png" width="866" height="847" alt="远程代理服务器列表，显示 GOST HTTPS 入口、已分配应用和服务状态"></a>
+      <figcaption>macOS v1.5.0 的远程代理页面。图中是示例私网地址。实际申请公网证书时，请填写服务器的公网 IP 或已解析的域名。</figcaption>
+    </figure>
+    <section aria-labelledby="requirements">
+      <h2 id="requirements">部署前准备</h2>
+      <ul>
+        <li>一台你有权管理的 Ubuntu 24.04 LTS 服务器（x86_64 或 arm64），可用 SSH 密码或私钥登录，需要 root 或 sudo 权限。</li>
+        <li>准备服务器公网 IP 或已解析到服务器的域名。证书签发与续签需要公网 TCP 80 可用。将代理端口的入站访问限制在允许的客户端来源。</li>
+      </ul>
+    </section>
+    <section aria-labelledby="steps">
+      <h2 id="steps">部署、验证与分配</h2>
+      <ol>
+        <li>打开「远程代理 → 部署服务器」，填写服务器地址和 SSH 登录信息。首次连接时从服务器控制台核对主机指纹。</li>
+        <li>选择公网 IP 证书或域名证书，确认 HTTPS 端口（默认 8443）和允许的客户端来源，再部署。</li>
+        <li>验证成功后，选择「分配应用」。正常退出相关应用并通过启动器重新打开，新设置随启动生效。</li>
+      </ol>
+    </section>
+    <section aria-labelledby="manage">
+      <h2 id="manage">管理服务</h2>
+      <p>在「管理」中查看 GOST 版本和代理状态，调整允许访问的来源，或重启、卸载服务。应用直接连接服务器的 HTTPS 入口，SSH 用于部署和维护。</p>
+      <a class="text-link" href="https://github.com/oliver804/Local-Route-Launcher/blob/main/docs/USAGE.md">完整使用文档 ↗</a>
+    </section>
+  </main>
+  <footer class="footer wrap">
+    <div><a class="footer-brand" href="../">Local Route Launcher</a><p>© 2026 Oliver · 独立开源项目。第三方产品名称仅用于说明兼容性。</p></div>
+    <div class="footer-links"><a href="https://github.com/oliver804/Local-Route-Launcher/blob/main/docs/PRIVACY.md">官网隐私</a><a href="https://github.com/oliver804/Local-Route-Launcher">GitHub ↗</a><a href="https://github.com/oliver804/Local-Route-Launcher/blob/main/LICENSE">MIT License</a></div>
+  </footer>
+</body>
+</html>

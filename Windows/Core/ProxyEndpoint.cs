@@ -9,8 +9,10 @@ public sealed record ProxyEndpoint
     public string Host { get; }
     public int Port { get; }
     public string Authority => Host.Contains(':') ? $"[{Host}]:{Port}" : $"{Host}:{Port}";
-    public string Url => "http://" + Authority;
-    public ProxyEndpoint(string host, string port)
+    public bool Secure { get; }
+    public string Url => (Secure ? "https://" : "http://") + Authority;
+    public string DisplayAddress => Secure ? Url : Authority;
+    public ProxyEndpoint(string host, string port, bool secure = false)
     {
         host = host.Trim();
         if (host.StartsWith('[') && host.EndsWith(']')) host = host[1..^1];
@@ -23,7 +25,7 @@ public sealed record ProxyEndpoint
         if (port.Length == 0 || !port.All(char.IsAsciiDigit) ||
             !int.TryParse(port, NumberStyles.None, CultureInfo.InvariantCulture, out var number) || number is < 1 or > 65535)
             throw new ArgumentException("InvalidPort");
-        Host = host.ToLowerInvariant(); Port = number;
+        Host = host.ToLowerInvariant(); Port = number; Secure = secure;
     }
     public string[] Arguments => [$"--proxy-server={Url}", "--proxy-bypass-list=localhost;127.0.0.1;[::1]", "--disable-quic"];
     // Windows environment names are case-insensitive; never insert duplicate upper/lowercase keys.
@@ -32,8 +34,15 @@ public sealed record ProxyEndpoint
         ["HTTP_PROXY"] = Url, ["HTTPS_PROXY"] = Url, ["ALL_PROXY"] = Url,
         ["NO_PROXY"] = "localhost,127.0.0.1,::1", ["NODE_USE_ENV_PROXY"] = "1"
     };
-    public bool Matches(IPAddress address, int port) => port == Port &&
-        (Host == "localhost" ? IPAddress.IsLoopback(address) : IPAddress.TryParse(Host, out var ip) && ip.Equals(address));
+    public bool Matches(IPAddress address, int port, IReadOnlySet<IPAddress>? resolved = null) => port == Port &&
+        (Host == "localhost" ? IPAddress.IsLoopback(address) : (IPAddress.TryParse(Host, out var ip) && ip.Equals(address)) || resolved?.Contains(address) == true);
+    public async Task<IReadOnlySet<IPAddress>> ResolveAsync()
+    {
+        if (!Secure || IPAddress.TryParse(Host, out _)) return new HashSet<IPAddress>();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        try { return (await Dns.GetHostAddressesAsync(Host, timeout.Token)).ToHashSet(); }
+        catch (Exception ex) when (ex is SocketException or OperationCanceledException) { return new HashSet<IPAddress>(); }
+    }
     public bool MatchesArguments(IEnumerable<string> arguments)
     {
         var a = arguments.ToArray();

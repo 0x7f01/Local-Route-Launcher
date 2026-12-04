@@ -1,9 +1,19 @@
 # Changelog / 更新日志
 
-## 1.4.5 — 2026-12-01
+## 1.5.1 — 2026-12-02
 
-- macOS 新增 Kiro Crew 独立启动配置。连接检查可识别本次启动的 Gateway 和它直接启动的模型引擎的代理连接。复用已有 Gateway 时显示「后台代理未确认」。
-- Add a Kiro Crew profile on macOS. Connection checks identify proxy connections from the new Gateway and the model engine it launches directly. A reused Gateway keeps its unconfirmed status.
+- Improve main window startup and reopening on macOS (#8).
+- 改善 macOS 主窗口的启动与恢复（#8）。
+
+## 1.5.0
+
+- Deploy and manage GOST over SSH on an Ubuntu server you manage. Assign its HTTPS proxy to individual apps.
+- macOS 的 GOST 维护操作显示执行结果和版本信息。管理弹窗随内容撑开，菜单栏恢复紧凑尺寸，服务器规格优先显示固件报告的内存容量。
+
+## 1.4.5（本地构建 / Local build）— 2026-12-01
+
+- macOS 本地构建新增 Kiro Crew 独立启动配置。连接检查可识别本次启动的 Gateway 和它直接启动的模型引擎的代理连接。复用已有 Gateway 时显示「后台代理未确认」。
+- Local macOS builds added a Kiro Crew profile. Connection checks recognize the newly launched Gateway and its direct model engine when they connect to the selected proxy. A reused Gateway leaves the backend status unconfirmed.
 
 ## 1.4.4 — 2026-11-26
 

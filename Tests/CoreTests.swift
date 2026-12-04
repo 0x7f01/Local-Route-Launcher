@@ -58,6 +58,17 @@ enum CoreTests {
         check(snapshot.report(endpoint: local, probe: crewProbe, language: .chinese, kind: crew).contains("后台代理未确认"), "Shell and gateway IPC sockets alone leave the backend unconfirmed")
         snapshot = DiagnosticSnapshot(mainPIDs: [100], configured: true, arguments: "", connections: [TCPConnection(pid: 101, route: "127.0.0.1:55002->127.0.0.1:7890")], warnings: [], backendPIDs: [101])
         check(snapshot.report(endpoint: local, probe: crewProbe, language: .chinese, kind: crew).contains("观察到后台代理连接"), "Report identifies a backend socket to the configured proxy")
+        let remote = try ProxyEndpoint(host: "proxy.example", port: "443", scheme: .https)
+        let remoteSockets = [
+            TCPConnection(pid: 100, route: "127.0.0.1:55100->203.0.113.10:443"),
+            TCPConnection(pid: 101, route: "127.0.0.1:55101->203.0.113.10:443"),
+            TCPConnection(pid: 101, route: "127.0.0.1:55102->203.0.113.10:444")
+        ]
+        let remoteSnapshot = DiagnosticSnapshot(mainPIDs: [100], configured: true, arguments: "", connections: remoteSockets,
+                                                warnings: [], backendPIDs: [101], resolvedAuthorities: ["203.0.113.10:443"])
+        check(remoteSnapshot.backendConnectionCount(endpoint: remote) == 1, "Kiro Crew counts only its backend socket to the resolved HTTPS proxy endpoint")
+        let remoteReport = remoteSnapshot.report(endpoint: remote, probe: crewProbe, language: .chinese, kind: crew)
+        check(remoteReport.contains("观察到后台代理连接") && remoteReport.contains("PID 101: 1"), "Kiro Crew report confirms the same resolved backend connection")
         let crewApp = URL(fileURLWithPath: "/Applications/Test Apps/KiroCrew.app")
         let backendRoot = crewApp.path + "/Contents/Resources/backend-dist"
         let gateway = backendRoot + "/kirocrew-backend-arm64/bin/python3.12"

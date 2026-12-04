@@ -6,11 +6,15 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = ROOT / 'build' / 'site'
-SITE_FILES = ('index.html', 'en/index.html', 'blog/v1.4.0/index.html',
+SITE_FILES = ('index.html', 'en/index.html', 'gost/index.html', 'en/gost/index.html', 'blog/v1.4.0/index.html',
               'en/blog/v1.4.0/index.html', 'blog/v1.4.1/index.html',
               'en/blog/v1.4.1/index.html', 'blog/v1.4.2/index.html',
               'en/blog/v1.4.2/index.html', 'style.css', 'app.js', 'assets/icon.png')
 BASE_URL = 'https://oliver804.github.io/Local-Route-Launcher/'
+SCREENSHOTS = tuple(f'{kind}-{view}{locale}.png'
+                    for kind, views in (('preview', ('dark', 'light')), ('macos', ('dark', 'light')),
+                                        ('windows', ('dark', 'light')), ('gost', ('servers', 'manage')))
+                    for view in views for locale in ('', '.en'))
 
 
 def write_sitemap():
@@ -20,6 +24,7 @@ def write_sitemap():
     ET.register_namespace('xhtml', xhtml)
     root = ET.Element(f'{{{namespace}}}urlset')
     for zh, en in ((BASE_URL, BASE_URL + 'en/'),
+                   (BASE_URL + 'gost/', BASE_URL + 'en/gost/'),
                    (BASE_URL + 'blog/v1.4.0/', BASE_URL + 'en/blog/v1.4.0/'),
                    (BASE_URL + 'blog/v1.4.1/', BASE_URL + 'en/blog/v1.4.1/'),
                    (BASE_URL + 'blog/v1.4.2/', BASE_URL + 'en/blog/v1.4.2/')):
@@ -47,12 +52,11 @@ def main():
         target = OUTPUT / name
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, target)
-    for theme in ('dark', 'light', 'dark.en', 'light.en'):
-        shutil.copyfile(ROOT / 'docs' / 'images' / f'preview-{theme}.png',
-                        OUTPUT / 'assets' / f'preview-{theme}.png')
-    for theme in ('dark', 'light', 'dark.en', 'light.en'):
-        shutil.copyfile(ROOT / 'docs' / 'images' / f'windows-{theme}.png',
-                        OUTPUT / 'assets' / f'windows-{theme}.png')
+    for name in SCREENSHOTS:
+        source = ROOT / 'docs' / 'images' / name
+        if source.is_symlink():
+            raise SystemExit(f'Unexpected symlink: docs/images/{name}')
+        shutil.copyfile(source, OUTPUT / 'assets' / name)
     (OUTPUT / '.nojekyll').touch()
     write_sitemap()
     print('Website built in build/site')

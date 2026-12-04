@@ -375,6 +375,7 @@ html[lang=en] .download-picker {
 }
 .screenshot-link img {
   width:100%;
+  height:auto;
   border-radius:16px
 }
 .product-stage figcaption {
@@ -1075,8 +1076,15 @@ html[lang=en] .feature h3 {
 .platform-preview summary { cursor: pointer; font-weight: 600; color: var(--accent); }
 .platform-preview-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 22px; }
 .platform-preview figure { margin: 0; }
-.platform-preview img { width: 100%; border-radius: 12px; }
+.platform-preview img { width: 100%; height: auto; border-radius: 12px; }
 .platform-preview figcaption, .platform-preview>p { color: var(--muted); font-size: 13px; }
+.gost-preview { display: grid; grid-template-columns: 1fr 1.25fr; align-items: center; gap: clamp(24px, 5vw, 64px); }
+.gost-preview h2 { margin: 0 0 14px; }
+.gost-preview p { color: var(--muted); margin: 0 0 20px; }
+.gost-preview figure { margin: 0; }
+.gost-preview img { display: block; width: 100%; height: auto; border-radius: 14px; }
+.gost-preview figcaption { margin-top: 8px; color: var(--muted); font-size: 13px; text-align: center; }
+@media (max-width: 700px) { .gost-preview { grid-template-columns: 1fr; } }
 @media(max-width:700px) { .platform-preview-grid { grid-template-columns: 1fr; } }
 
 /* 1.4.0 release article, shared by Chinese and English pages. */
@@ -1085,6 +1093,7 @@ html[lang=en] .feature h3 {
 .article-lead { color: var(--muted); font-size: 19px; line-height: 1.8; max-width: 760px; }
 .article-page figure { margin: 38px 0; padding: 20px; background: var(--deep); border-radius: 20px; text-align: center; }
 .article-page figure img { display: block; width: min(100%, 590px); height: auto; margin: auto; border-radius: 12px; }
+.gost-guide-preview figcaption { margin-top: 12px; color: #d9e6e0; font-size: 13px; }
 .article-page section { border-top: 1px solid var(--line); padding: 30px 0; }
 .article-page section h2 { margin: 0 0 18px; }
 .article-page li, .article-page section p { color: var(--muted); font-size: 17px; line-height: 1.85; margin-bottom: 8px; }

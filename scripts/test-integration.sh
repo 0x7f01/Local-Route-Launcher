@@ -35,6 +35,6 @@ touch "$KAS_SCRIPT"
 codesign --force --sign - --timestamp=none "$FIXTURE"
 codesign --force --sign - --timestamp=none "$KIRO"
 swiftc "${SWIFT_FLAGS[@]}" -D TEST_FIXTURE -parse-as-library \
-  Sources/Localization.swift Sources/AdditionalTranslations.swift Sources/ProxyCore.swift Sources/ReleaseUpdate.swift Sources/LauncherModel.swift \
+  Sources/Localization.swift Sources/AdditionalTranslations.swift Sources/ProxyCore.swift Sources/ReleaseUpdate.swift Sources/RemoteProxy.swift Sources/LauncherModel.swift \
   Tests/LaunchIntegration.swift Tests/KiroCrewFixture.swift -framework SwiftUI -framework AppKit -o "$BUILD_DIR/launch-integration"
 "$BUILD_DIR/launch-integration" "$FIXTURE" "$KIRO"

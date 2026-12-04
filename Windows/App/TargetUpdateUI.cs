@@ -139,7 +139,7 @@ public sealed partial class MainWindow
             // Let an in-flight launch/save operation rebuild the main UI with the new results.
             if (!busy && !rebuilding)
             {
-                drafts[settings.SelectedApplication] = (host.Text, port.Text);
+                SaveEditorDraft();
                 Build();
                 RestoreDraft();
             }

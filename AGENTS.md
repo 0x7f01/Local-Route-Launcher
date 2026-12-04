@@ -1,5 +1,12 @@
 # Project conventions for contributors and coding agents
 
+## Local file storage
+
+Keep all project files and deliverables on the local filesystem, including drafts, design documents, prototypes and exports. Do not upload them to ChatGPT Library (资料空间).
+
+- Choose a suitable location for each deliverable within the local checkout, following existing project conventions where they fit.
+- For local review, make the existing file easy to open directly. Share its local path or reveal it in Finder when useful and available.
+
 ## Brand icon: preserve bilateral symmetry
 
 The app's white route glyph MUST remain strictly left/right symmetric. This is an explicit user requirement, confirmed during the 1.4.0 UI review on 2026-10-30. Do not replace it with an asymmetric interpretation or independently adjust the two branches for optical balance.

@@ -3,6 +3,7 @@ const preview = document.querySelector('#app-preview');
 const appearanceButtons = document.querySelectorAll('[data-appearance]');
 const picker = document.querySelector('[data-download-picker]');
 const english = document.documentElement.lang === 'en';
+const macPreviewSize = preview ? [preview.getAttribute('width'), preview.getAttribute('height')] : [];
 let platform = 'mac';
 let appearance = 'dark';
 
@@ -11,6 +12,11 @@ function renderPreview() {
   const source = platform === 'mac'
     ? preview.dataset[appearance]
     : preview.getAttribute(`data-windows-${appearance}`);
+  const [width, height] = platform === 'mac'
+    ? macPreviewSize
+    : [preview.dataset.windowsWidth, preview.dataset.windowsHeight];
+  preview.width = width;
+  preview.height = height;
   preview.src = source;
   preview.closest('a').href = source;
   const system = platform === 'mac' ? 'macOS' : 'Windows';
@@ -21,8 +27,8 @@ function renderPreview() {
     ? `${system} preview · light / dark`
     : `${system} 界面预览 · 深浅外观`;
   document.querySelector('.product-stage figcaption').textContent = english
-    ? `${system} interface · Rendered with sample diagnostic data`
-    : `${system} 应用界面 · 使用示例诊断数据渲染`;
+    ? `${system} v1.5.0 · sample data`
+    : `${system} v1.5.0 · 示例数据`;
 }
 
 if (preview) {

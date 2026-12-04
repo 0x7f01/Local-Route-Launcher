@@ -19,6 +19,8 @@
     <PathMap>$(MSBuildThisFileDirectory)../..=.</PathMap>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="SSH.NET" Version="2026.0.0" />
+    <EmbeddedResource Include="../../Resources/gost-deploy.sh" LogicalName="GostDeploy.sh" />
     <ProjectReference Include="../Core/LocalRouteLauncher.Core.csproj" />
     <Resource Include="../../site/assets/icon.png" Link="Brand.png" />
     <EmbeddedResource Include="../../build/windows/Launcher.ico" LogicalName="Launcher.ico" Condition="Exists('../../build/windows/Launcher.ico')" />
